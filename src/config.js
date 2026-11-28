@@ -1,0 +1,41 @@
+// Configuração do app. Tudo pode ser trocado por variáveis VITE_* no build.
+
+export const APP_ID = import.meta.env.VITE_APP_ID || 'tela-p2p-br/v1'
+
+export const MAX_PARTICIPANTES = 5
+export const MIN_PARTICIPANTES = 2
+export const VAGAS_PADRAO = MAX_PARTICIPANTES
+export const CODIGO_TAMANHO = 8
+export const ALFABETO_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const NOME_PADRAO = 'Convidado'
+export const CHAVE_NOME = 'tela-p2p:nome'
+export const CHAVE_PRESET = 'tela-p2p:preset'
+export const CHAVE_AUTO = 'tela-p2p:auto'
+export const CHAVE_CONTEUDO = 'tela-p2p:conteudo'
+export const CHAVE_VAGAS = 'tela-p2p:vagas'
+export const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL || '').trim().replace(/\/+$/, '')
+
+/** Normaliza o limite de pessoas da sala (incluindo o dono). */
+export function vagasValidas(valor) {
+  const numero = Math.round(Number(valor))
+  if (!Number.isFinite(numero)) return VAGAS_PADRAO
+  return Math.min(MAX_PARTICIPANTES, Math.max(MIN_PARTICIPANTES, numero))
+}
+
+const turnUrls = (import.meta.env.VITE_TURN_URLS || '')
+  .split(',')
+  .map((url) => url.trim())
+  .filter(Boolean)
+
+const turnServer = turnUrls.length ? { urls: turnUrls } : null
+if (turnServer) {
+  if (import.meta.env.VITE_TURN_USERNAME) {
+    turnServer.username = import.meta.env.VITE_TURN_USERNAME
+  }
+  if (import.meta.env.VITE_TURN_CREDENTIAL) {
+    turnServer.credential = import.meta.env.VITE_TURN_CREDENTIAL
+  }
+}
+
+// TURN é opcional. Sem ele, redes com CGNAT/NAT simétrico podem não conectar.
+export const TURN_CONFIG = turnServer ? [turnServer] : []

@@ -1,0 +1,217 @@
+// Captura de tela e limites de encode.
+// Regra do projeto: somente vídeo, 30 fps travado, sem áudio.
+
+export const PRESETS = {
+  '720p30': {
+    id: '720p30',
+    rotulo: '720p',
+    detalhe: '720p · 30 fps · até 4 Mbps por pessoa',
+    largura: 1280,
+    altura: 720,
+    bitrate: 4_000_000
+  },
+  '1080p30': {
+    id: '1080p30',
+    rotulo: '1080p',
+    detalhe: '1080p · 30 fps · até 8 Mbps por pessoa',
+    largura: 1920,
+    altura: 1080,
+    bitrate: 8_000_000
+  }
+}
+
+export const PRESET_PADRAO = '720p30'
+
+/**
+ * Como o encoder deve tratar o conteúdo. "detail" preserva texto e bordas;
+ * "motion" prioriza fluidez e deixa o encoder borrar em movimento.
+ * O fator converte pixels por segundo em bitrate.
+ */
+export const CONTEUDOS = {
+  texto: {
+    id: 'texto',
+    rotulo: 'Texto',
+    detalhe: 'prioriza nitidez de texto e bordas',
+    hint: 'detail',
+    degradacao: 'maintain-resolution',
+    fator: 0.13
+  },
+  jogo: {
+    id: 'jogo',
+    rotulo: 'Jogo',
+    detalhe: 'prioriza fluidez do movimento',
+    hint: 'motion',
+    degradacao: 'maintain-framerate',
+    fator: 0.1
+  }
+}
+
+export const CONTEUDO_PADRAO = 'texto'
+
+const BITRATE_MINIMO = 600_000
+
+export function presetValido(id) {
+  return Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : PRESET_PADRAO
+}
+
+export function conteudoValido(id) {
+  return Object.prototype.hasOwnProperty.call(CONTEUDOS, id) ? id : CONTEUDO_PADRAO
+}
+
+const par = (valor) => Math.max(2, Math.floor(Number(valor) / 2) * 2)
+
+/**
+ * Bitrate de acordo com a captura REAL, não com o preset. Quem transmite de um
+ * notebook 1366×768 não precisa de 8 Mbps; quem transmite 1080p de verdade usa
+ * o teto do preset. Dimensões ímpares também são arredondadas para par.
+ */
+export function bitrateParaResolucao(presetId, settings, conteudoId) {
+  const preset = PRESETS[presetValido(presetId)]
+  const modo = CONTEUDOS[conteudoValido(conteudoId)]
+
+  const largura = par(Number(settings?.width) || preset.largura)
+  const altura = par(Number(settings?.height) || preset.altura)
+  const fps = Math.min(30, Number(settings?.frameRate) || 30)
+  const calculado = Math.round(largura * altura * fps * modo.fator)
+
+  return Math.max(BITRATE_MINIMO, Math.min(preset.bitrate, calculado))
+}
+
+export async function capturarTela(presetId, superficie = 'monitor', conteudoId = CONTEUDO_PADRAO) {
+  const preset = PRESETS[presetValido(presetId)]
+  const modo = CONTEUDOS[conteudoValido(conteudoId)]
+
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    const erro = new Error('Este navegador não permite compartilhar tela.')
+    erro.code = 'SEM_SUPORTE'
+    throw erro
+  }
+
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: {
+      frameRate: { ideal: 30, max: 30 },
+      width: { max: preset.largura },
+      height: { max: preset.altura },
+      displaySurface: superficie
+    },
+    audio: false,
+    selfBrowserSurface: 'exclude',
+    surfaceSwitching: 'include',
+    systemAudio: 'exclude'
+  })
+
+  const track = stream.getVideoTracks()[0]
+  if (!track) {
+    pararStream(stream)
+    const erro = new Error('A captura não retornou vídeo.')
+    erro.code = 'SEM_VIDEO'
+    throw erro
+  }
+
+  // Reforça o teto de 30 fps e a resolução máxima no track capturado.
+  // Se o navegador não aceitar, segue com o que ele entregou.
+  try {
+    await track.applyConstraints({
+      frameRate: { ideal: 30, max: 30 },
+      width: { max: preset.largura },
+      height: { max: preset.altura }
+    })
+  } catch (erro) {
+    console.warn('[captura] applyConstraints falhou', erro)
+  }
+
+  // H.264 e vários encoders de hardware recusam altura/largura ímpar.
+  // Melhor esforço: pede um teto par e confere o resultado.
+  await garantirDimensoesPares(track)
+
+  // Ajusta a estratégia do encoder ao tipo de conteúdo escolhido.
+  try {
+    track.contentHint = modo.hint
+  } catch {
+    /* alguns navegadores não suportam */
+  }
+
+  return stream
+}
+
+async function garantirDimensoesPares(track) {
+  for (let tentativa = 0; tentativa < 3; tentativa += 1) {
+    const { width, height } = track.getSettings?.() ?? {}
+    if (!width || !height) return
+    if (width % 2 === 0 && height % 2 === 0) return
+
+    try {
+      await track.applyConstraints({
+        width: { max: par(width) },
+        height: { max: par(height) }
+      })
+    } catch {
+      return
+    }
+  }
+}
+
+/**
+ * Aplica teto de bitrate/fps e a preferência de degradação em cada sender.
+ * `opcoes.bitrate` vem da resolução real; `opcoes.conteudo` do modo escolhido.
+ */
+export async function aplicarLimitesDeEncode(connection, preset, opcoes = {}) {
+  if (!connection || connection.connectionState === 'closed') return false
+
+  const presetObj =
+    typeof preset === 'string' ? PRESETS[presetValido(preset)] : preset ?? PRESETS[PRESET_PADRAO]
+  const modo = CONTEUDOS[conteudoValido(opcoes.conteudo)]
+  const maxBitrate = Math.round(Number(opcoes.bitrate) || presetObj.bitrate)
+
+  let aplicou = false
+  for (const sender of connection.getSenders()) {
+    if (sender.track?.kind !== 'video') continue
+
+    const aplicar = async (comDegradacao) => {
+      const params = sender.getParameters()
+      // Antes da negociação o array pode estar vazio; o chamador tenta de novo.
+      if (!params.encodings?.length) return false
+
+      if (comDegradacao && modo.degradacao) params.degradationPreference = modo.degradacao
+      for (const encoding of params.encodings) {
+        encoding.maxBitrate = maxBitrate
+        encoding.maxFramerate = 30
+      }
+
+      await sender.setParameters(params)
+      return true
+    }
+
+    try {
+      if (await aplicar(true)) aplicou = true
+    } catch {
+      // Alguns navegadores recusam degradationPreference em setParameters.
+      try {
+        if (await aplicar(false)) aplicou = true
+      } catch (erro) {
+        console.warn('[captura] setParameters falhou', erro)
+      }
+    }
+  }
+
+  return aplicou
+}
+
+export function pararStream(stream) {
+  stream?.getTracks().forEach((track) => {
+    try {
+      track.stop()
+    } catch {
+      /* ignore */
+    }
+  })
+}
+
+export function settingsDoTrack(track) {
+  if (!track) return null
+  try {
+    return track.getSettings()
+  } catch {
+    return null
+  }
+}

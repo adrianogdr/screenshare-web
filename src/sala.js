@@ -1,0 +1,751 @@
+import { getRelaySockets, joinRoom } from 'trystero'
+import { APP_ID, MAX_PARTICIPANTES, TURN_CONFIG, VAGAS_PADRAO, vagasValidas } from './config.js'
+import {
+  CONTEUDO_PADRAO,
+  PRESET_PADRAO,
+  PRESETS,
+  aplicarLimitesDeEncode,
+  bitrateParaResolucao,
+  capturarTela,
+  conteudoValido,
+  pararStream,
+  presetValido,
+  settingsDoTrack
+} from './captura.js'
+
+const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Preferências de cada participante (user state, então cada um escreve só a sua).
+// auto = false por padrão: ninguém abre vídeo de cara (economiza banda e 4G).
+const PERFIL_INICIAL = Object.freeze({
+  nome: '',
+  auto: false,
+  vendo: [],
+  ocultos: []
+})
+
+// Quantas transmissões simultâneas a sala permite. Com 5 participantes, todas
+// podem transmitir; quem ASSISTE escolhe quantas receber (economiza download).
+export const MAX_TRANSMISSORES = MAX_PARTICIPANTES
+
+/**
+ * Envolve a sala Trystero: presença, vários transmissores ao mesmo tempo,
+ * assinatura seletiva (cada um escolhe o que assistir) e controle do dono.
+ *
+ * Eventos: participantes, transmissores, captura-iniciada, captura-encerrada,
+ * stream-remoto, stream-removido, sala-cheia, falha-conexao, relay-falhou,
+ * erro, saiu.
+ */
+export class Sala extends EventTarget {
+  constructor({ codigo, nome, auto = false, souCriador = false, chaveDono = '', limite = VAGAS_PADRAO }) {
+    super()
+    this.codigo = codigo
+    this.nome = nome
+    this.autoInicial = Boolean(auto)
+    this.souCriadorInicial = Boolean(souCriador)
+    this.chaveDono = chaveDono
+    this.limiteInicial = vagasValidas(limite)
+    this.chegadas = new Map()
+    this.expulsos = new Set()
+    this.room = null
+    this.self = null
+    this.perfil = null
+    this.transmissao = null
+    this.comando = null
+    this.salaInfo = null
+    this.streamLocal = null
+    this.presetAtual = PRESET_PADRAO
+    this.conteudoAtual = CONTEUDO_PADRAO
+    this.bitrateAtual = PRESETS[PRESET_PADRAO].bitrate
+    this.metadata = null
+    this.timers = new Set()
+    this.tracksObservadas = new WeakSet()
+    this.recebidos = new Map()
+    this.alvos = new Set()
+    this.saindo = false
+  }
+
+  get eu() {
+    return this.self
+  }
+
+  /** Lista de quem está transmitindo agora. */
+  get transmissores() {
+    const todos = this.transmissao?.getAll() ?? {}
+    const online = this.room?.getUsers() ?? {}
+    const meuId = this.self?.userId
+
+    return Object.entries(todos)
+      .filter(([userId, valor]) => valor && valor.desde && (userId === meuId || online[userId]))
+      .map(([userId, valor]) => ({
+        userId,
+        souEu: userId === meuId,
+        nome: userId === meuId ? this.nome : this.nomeDoUsuario(userId),
+        qualidade: valor.qualidade || PRESET_PADRAO,
+        conteudo: valor.conteudo || CONTEUDO_PADRAO,
+        desde: valor.desde
+      }))
+      .sort((a, b) => a.desde - b.desde)
+  }
+
+  get souTransmissor() {
+    const valor = this.transmissao?.get()
+    return Boolean(valor && valor.desde)
+  }
+
+  get dono() {
+    return this.salaInfo?.get()?.dono ?? null
+  }
+
+  get souDono() {
+    return Boolean(this.self && this.dono === this.self.userId)
+  }
+
+  get relays() {
+    try {
+      return Object.keys(getRelaySockets())
+    } catch {
+      return []
+    }
+  }
+
+  get peers() {
+    return this.room?.getPeers() ?? {}
+  }
+
+  get totalParticipantes() {
+    if (!this.room) return 0
+    return 1 + Object.keys(this.room.getUsers()).length
+  }
+
+  /** Limite de pessoas definido pelo dono (inclui o dono). */
+  get limite() {
+    return vagasValidas(this.salaInfo?.get()?.limite ?? VAGAS_PADRAO)
+  }
+
+  /* ----------------------------- preferências ----------------------------- */
+
+  get meuPerfil() {
+    return { ...PERFIL_INICIAL, ...(this.perfil?.get() ?? {}) }
+  }
+
+  /** Eu quero ver o vídeo deste usuário? */
+  devoVer(userId) {
+    const meu = this.meuPerfil
+    if (userId === this.self?.userId) return true
+    if (meu.auto) return !(meu.ocultos || []).includes(userId)
+    return (meu.vendo || []).includes(userId)
+  }
+
+  /** Este peer deve receber a minha transmissão? (lado de quem envia) */
+  #deveReceberDe(perfilDoPeer) {
+    const base = { ...PERFIL_INICIAL, ...(perfilDoPeer ?? {}) }
+    if (base.auto) return !(base.ocultos || []).includes(this.self.userId)
+    return (base.vendo || []).includes(this.self.userId)
+  }
+
+  /* -------------------------------- eventos ------------------------------- */
+
+  #emitir(tipo, detalhe) {
+    this.dispatchEvent(new CustomEvent(tipo, { detail: detalhe }))
+  }
+
+  #agendar(fn, ms) {
+    const id = setTimeout(() => {
+      this.timers.delete(id)
+      if (!this.saindo) fn()
+    }, ms)
+    this.timers.add(id)
+    return id
+  }
+
+  /* -------------------------------- entrar -------------------------------- */
+
+  async entrar() {
+    this.room = joinRoom(
+      {
+        appId: APP_ID,
+        maxUsers: MAX_PARTICIPANTES,
+        identity: 'none',
+        ...(TURN_CONFIG.length ? { turnConfig: TURN_CONFIG } : {})
+      },
+      this.codigo
+    )
+
+    this.room.onError((erro) => this.#tratarErro(erro))
+
+    // Namespaces criados cedo para não perder estado de quem já está na sala.
+    this.perfil = this.room.makeUserState('perfil', { ...PERFIL_INICIAL })
+    this.transmissao = this.room.makeUserState('transmissao')
+    this.salaInfo = this.room.makeState('sala', { dono: null, limite: VAGAS_PADRAO })
+    this.comando = this.room.makeAction('controle')
+
+    await this.room.ready
+    this.self = await this.room.getSelf()
+
+    // Ordem de chegada vista por mim: o dono usa isso para escolher quem sai
+    // quando a sala passa do limite (o último que entrou sai primeiro).
+    this.chegadas.set(this.self.userId, Date.now())
+    Object.keys(this.room.getUsers()).forEach((userId, indice) => {
+      this.chegadas.set(userId, Date.now() - 60_000 + indice)
+    })
+
+    await this.perfil.set({ ...this.meuPerfil, nome: this.nome, auto: this.autoInicial })
+    // Só o criador registra o dono e o limite; participantes nunca disputam essa função.
+    if (this.souCriadorInicial && !this.dono) {
+      try {
+        await this.salaInfo.set({ dono: this.self.userId, limite: this.limiteInicial })
+      } catch {
+        /* outro criador pode ter ganho a corrida */
+      }
+    }
+
+    this.#ligarEventos()
+    this.#emitirParticipantes()
+    this.#emitirTransmissores()
+    this.#aplicarLimite()
+    // Rede de segurança: se ninguém me tirar, eu mesma saio de uma sala acima do limite.
+    this.#agendar(() => this.#conferirLimiteAoEntrar(), 5000)
+  }
+
+  #ligarEventos() {
+    this.salaInfo.onChange(() => {
+      this.#emitirParticipantes()
+      this.#aplicarLimite()
+    }, { replay: true })
+    this.room.onPeerJoin(
+      () => {
+        this.#emitirParticipantes()
+        this.#sincronizarAlvos()
+        this.#aplicarLimite()
+      },
+      { replay: true }
+    )
+
+    this.room.onPeerLeave(() => this.#emitirParticipantes())
+
+    this.room.onUserJoin(({ userId }) => {
+      if (userId) this.chegadas.set(userId, Date.now())
+      this.#emitirParticipantes()
+      this.#sincronizarAlvos()
+      this.#aplicarLimite()
+    }, { replay: true })
+
+    this.room.onUserLeave(({ userId }) => {
+      if (userId) {
+        this.chegadas.delete(userId)
+        this.expulsos.delete(userId)
+      }
+      this.#emitirParticipantes()
+      this.#emitirTransmissores()
+
+      if (this.recebidos.has(userId)) {
+        this.#emitir('stream-removido', { dono: userId })
+        this.recebidos.delete(userId)
+      }
+      this.#sincronizarAlvos()
+    })
+
+    // Qualquer mudança de perfil (meu ou de outro) recalcula destinos e tela.
+    this.perfil.onChange(() => {
+      this.#emitirParticipantes()
+      this.#sincronizarAlvos()
+      this.#reavaliarRecebimento()
+    })
+
+    this.transmissao.onChange(
+      (valor, contexto) => {
+        const userId = contexto?.userId
+        const ativo = Boolean(valor && valor.desde)
+
+        if (!ativo && userId && this.recebidos.has(userId)) {
+          this.#emitir('stream-removido', { dono: userId })
+          this.recebidos.delete(userId)
+        }
+
+        if (!ativo && userId && userId !== this.self?.userId) {
+          const meu = this.meuPerfil
+          if (!meu.auto && (meu.vendo || []).includes(userId)) {
+            this.perfil
+              .set({ ...meu, vendo: meu.vendo.filter((id) => id !== userId) })
+              .catch((erro) => console.warn('[sala] limpar vendo falhou', erro))
+          }
+        }
+
+        this.#emitirTransmissores()
+        this.#emitirParticipantes()
+      },
+      { replay: true }
+    )
+
+    // Dono pode encerrar a transmissão de alguém, mudar qualidade e tirar quem passou do limite.
+    this.comando.onMessage((dados, contexto) => {
+      if (!dados) return
+      if (this.dono !== contexto.peerId && this.dono !== contexto.userId) return
+
+      if (dados.tipo === 'parar') {
+        if (dados.alvo !== this.self?.userId) return
+        this.pararTransmissao().catch((erro) => {
+          console.warn('[sala] parar por comando do dono falhou', erro)
+        })
+        return
+      }
+
+      if (dados.tipo === 'mudar-qualidade') {
+        if (dados.alvo !== this.self?.userId) return
+        this.#trocarQualidade(dados.qualidade).catch((erro) => {
+          console.warn('[sala] mudar qualidade falhou', erro)
+        })
+        return
+      }
+
+      if (dados.tipo === 'expulsar') {
+        if (dados.alvo !== this.self?.userId || this.souDono) return
+        this.#emitir('sala-cheia', { limite: this.limite, motivo: 'expulso' })
+      }
+    })
+
+    this.room.onPeerStream(
+      (stream, contexto) => this.#aoReceberStream(stream, contexto),
+      { replay: true }
+    )
+  }
+
+  #aoReceberStream(stream, { peerId, userId, metadata }) {
+    const dono = metadata?.dono || userId
+    if (!this.devoVer(dono)) return
+
+    const track = stream.getVideoTracks()[0]
+    if (!track) return
+
+    this.recebidos.set(dono, { stream, peerId, userId })
+
+    if (!this.tracksObservadas.has(track)) {
+      this.tracksObservadas.add(track)
+      track.addEventListener(
+        'ended',
+        () => {
+          this.#emitir('stream-removido', { dono })
+          this.recebidos.delete(dono)
+        },
+        { once: true }
+      )
+    }
+
+    const valor = this.transmissao?.get(dono)
+    this.#emitir('stream-remoto', {
+      stream,
+      peerId,
+      userId,
+      dono,
+      nome: metadata?.nome || this.nomeDoUsuario(dono),
+      qualidade: metadata?.qualidade || valor?.qualidade || PRESET_PADRAO,
+      conteudo: metadata?.conteudo || valor?.conteudo || CONTEUDO_PADRAO
+    })
+  }
+
+  #reavaliarRecebimento() {
+    for (const dono of [...this.recebidos.keys()]) {
+      if (!this.devoVer(dono)) {
+        this.#emitir('stream-removido', { dono })
+        this.recebidos.delete(dono)
+      }
+    }
+  }
+
+  #tratarErro(erro) {
+    console.warn('[sala] erro', erro)
+    this.#emitir('erro', erro)
+
+    if (erro.code === 'room-full') {
+      this.#emitir('sala-cheia')
+      return
+    }
+
+    if (erro.code === 'peer-connect-failed') {
+      const peer = this.room?.getPeers()?.[erro.peerId]
+      this.#emitir('falha-conexao', {
+        peerId: erro.peerId,
+        nome: peer?.userId ? this.nomeDoUsuario(peer.userId) : 'Um participante',
+        turnConfigurado: Boolean(erro.turnConfigured)
+      })
+      return
+    }
+
+    if (erro.code === 'relay-failed') {
+      this.#emitir('relay-falhou')
+    }
+  }
+
+  nomeDoUsuario(userId) {
+    if (!userId) return 'Convidado'
+    if (userId === this.self?.userId) return this.nome
+    const perfil = this.perfil?.get(userId)
+    return perfil?.nome?.trim() || 'Convidado'
+  }
+
+  /** Só o dono: muda o limite de pessoas da sala (2 a 5, incluindo o dono). */
+  async definirLimite(valor) {
+    if (!this.souDono || !this.salaInfo) return this.limite
+    const limite = vagasValidas(valor)
+    const atual = this.salaInfo.get() ?? {}
+    if (atual.limite === limite) return limite
+
+    await this.salaInfo.set({ ...atual, dono: this.self.userId, limite })
+    this.#emitirParticipantes()
+    this.#aplicarLimite()
+    return limite
+  }
+
+  /** Dono: manda sair quem passou do limite, sempre do mais recente para o mais antigo. */
+  #aplicarLimite() {
+    if (!this.room || !this.self || this.saindo) return
+
+    const limite = this.limite
+    if (this.totalParticipantes <= limite) {
+      this.expulsos.clear()
+      return
+    }
+    if (!this.souDono) return
+
+    const extras = this.totalParticipantes - limite
+    const alvos = Object.keys(this.room.getUsers())
+      .filter((userId) => userId !== this.dono)
+      .sort((a, b) => (this.chegadas.get(b) ?? 0) - (this.chegadas.get(a) ?? 0))
+      .slice(0, extras)
+
+    const novos = []
+    for (const alvo of alvos) {
+      if (this.expulsos.has(alvo)) continue
+      this.expulsos.add(alvo)
+      novos.push(alvo)
+      this.comando
+        .send({ tipo: 'expulsar', alvo, limite })
+        .catch((erro) => console.warn('[sala] comando de expulsar falhou', erro))
+    }
+
+    if (novos.length) {
+      this.#emitir('limite-aplicado', {
+        limite,
+        nomes: novos.map((userId) => this.nomeDoUsuario(userId))
+      })
+    }
+  }
+
+  #conferirLimiteAoEntrar() {
+    if (this.saindo || this.souDono || !this.room) return
+    if (this.totalParticipantes <= this.limite) return
+    this.#emitir('sala-cheia', { limite: this.limite, motivo: 'limite' })
+  }
+
+  #emitirParticipantes() {
+    this.#emitir('participantes', {
+      lista: this.listaParticipantes(),
+      total: this.totalParticipantes,
+      max: this.limite
+    })
+  }
+
+  #emitirTransmissores() {
+    this.#emitir('transmissores', { lista: this.transmissores })
+  }
+
+  listaParticipantes() {
+    if (!this.room || !this.self) return []
+
+    const ativos = new Set(this.transmissores.map((item) => item.userId))
+    const dono = this.dono
+    const eu = {
+      id: this.self.userId,
+      nome: this.nome,
+      eu: true,
+      dono: dono === this.self.userId,
+      transmitindo: ativos.has(this.self.userId)
+    }
+
+    const outros = Object.keys(this.room.getUsers()).map((userId) => ({
+      id: userId,
+      nome: this.nomeDoUsuario(userId),
+      eu: false,
+      dono: dono === userId,
+      transmitindo: ativos.has(userId)
+    }))
+
+    return [eu, ...outros].sort((a, b) => {
+      if (a.eu !== b.eu) return a.eu ? -1 : 1
+      return a.nome.localeCompare(b.nome, 'pt-BR')
+    })
+  }
+
+  mapaNomes() {
+    const mapa = {}
+    if (!this.room || !this.self) return mapa
+    mapa[this.self.userId] = this.nome
+    for (const userId of Object.keys(this.room.getUsers())) {
+      mapa[userId] = this.nomeDoUsuario(userId)
+    }
+    return mapa
+  }
+
+  /* ----------------------------- transmissão ------------------------------ */
+
+  async iniciarTransmissao({ preset, superficie = 'monitor', conteudo = CONTEUDO_PADRAO }) {
+    if (!this.room || !this.self) {
+      const erro = new Error('Sala não conectada.')
+      erro.code = 'SEM_SALA'
+      throw erro
+    }
+
+    if (this.streamLocal) {
+      return { stream: this.streamLocal, preset: this.presetAtual, conteudo: this.conteudoAtual }
+    }
+
+    if (this.transmissores.length >= MAX_TRANSMISSORES) {
+      const erro = new Error('Limite de transmissões simultâneas atingido.')
+      erro.code = 'LIMITE_TRANSMISSOES'
+      throw erro
+    }
+
+    const presetId = presetValido(preset)
+    const conteudoId = conteudoValido(conteudo)
+
+    // A escolha da tela acontece antes de publicar o estado: se a pessoa
+    // cancelar o picker, ninguém fica travado como transmissor.
+    const stream = await capturarTela(presetId, superficie, conteudoId)
+
+    this.streamLocal = stream
+    this.presetAtual = presetId
+    this.conteudoAtual = conteudoId
+    this.bitrateAtual = bitrateParaResolucao(
+      presetId,
+      settingsDoTrack(stream.getVideoTracks()[0]),
+      conteudoId
+    )
+    this.metadata = {
+      tipo: 'tela',
+      dono: this.self.userId,
+      nome: this.nome,
+      qualidade: presetId,
+      conteudo: conteudoId,
+      bitrate: this.bitrateAtual
+    }
+
+    const track = stream.getVideoTracks()[0]
+    track.addEventListener(
+      'ended',
+      () => {
+        // Botão "Parar compartilhamento" do próprio navegador.
+        if (this.streamLocal === stream) {
+          this.pararTransmissao().catch((erro) => {
+            console.warn('[sala] pararTransmissao após ended falhou', erro)
+          })
+        }
+      },
+      { once: true }
+    )
+
+    try {
+      await this.transmissao.set({
+        nome: this.nome,
+        qualidade: presetId,
+        conteudo: conteudoId,
+        desde: Date.now()
+      })
+    } catch (erro) {
+      this.#encerrarLocal()
+      throw erro
+    }
+
+    this.#sincronizarAlvos()
+    this.#emitir('captura-iniciada', { stream, preset: presetId, conteudo: conteudoId })
+    this.#emitirTransmissores()
+    this.#emitirParticipantes()
+    return { stream, preset: presetId, conteudo: conteudoId }
+  }
+
+  /** Liga/desliga o recebimento automático de todas as transmissões. */
+  async definirAuto(auto, manter = null) {
+    const meu = this.meuPerfil
+    if (auto) {
+      await this.perfil.set({ ...meu, auto: true, ocultos: [] })
+    } else {
+      const vendo = Array.isArray(manter)
+        ? manter.slice(0, MAX_TRANSMISSORES)
+        : manter
+          ? [manter]
+          : []
+      await this.perfil.set({ ...meu, auto: false, vendo })
+    }
+    this.#reavaliarRecebimento()
+    this.#sincronizarAlvos()
+    this.#emitirTransmissores()
+  }
+
+  /** Assiste ou deixa de assistir uma transmissão específica. */
+  async alternarVista(userId, ligado) {
+    const meu = this.meuPerfil
+    if (ligado) {
+      const vendo = [...new Set([...(meu.vendo || []), userId])].slice(0, MAX_TRANSMISSORES)
+      await this.perfil.set({
+        ...meu,
+        vendo,
+        ocultos: (meu.ocultos || []).filter((id) => id !== userId)
+      })
+    } else {
+      await this.perfil.set({
+        ...meu,
+        vendo: (meu.vendo || []).filter((id) => id !== userId),
+        ocultos: [...new Set([...(meu.ocultos || []), userId])].slice(0, 8)
+      })
+    }
+    this.#reavaliarRecebimento()
+    this.#sincronizarAlvos()
+    this.#emitirTransmissores()
+  }
+
+  /** Só o dono da sala: encerra a transmissão de outro participante. */
+  async encerrarTransmissaoDe(userId) {
+    if (!this.souDono || !userId || userId === this.self?.userId) return
+    this.comando.send({ tipo: 'parar', alvo: userId }).catch((erro) => {
+      console.warn('[sala] comando de parar falhou', erro)
+    })
+  }
+
+  /** Só o dono da sala: muda a qualidade (720p30 ou 1080p30) de um transmissor. */
+  async mudarQualidadeDe(userId, qualidade) {
+    if (!this.souDono || !userId || userId === this.self?.userId) return
+    const presetId = presetValido(qualidade)
+    this.comando.send({ tipo: 'mudar-qualidade', alvo: userId, qualidade: presetId }).catch((erro) => {
+      console.warn('[sala] comando de mudar qualidade falhou', erro)
+    })
+  }
+
+  async #trocarQualidade(novoPreset) {
+    if (!this.streamLocal || !this.room) return
+    const superficie = 'monitor' // mantém a mesma superfície
+    const conteudo = this.conteudoAtual
+    await this.pararTransmissao()
+    await this.iniciarTransmissao({ preset: novoPreset, superficie, conteudo })
+  }
+
+  async pararTransmissao() {
+    if (!this.room) return
+    this.#encerrarLocal()
+    this.#emitirTransmissores()
+    this.#emitirParticipantes()
+  }
+
+  #encerrarLocal() {
+    if (!this.streamLocal) return
+    const stream = this.streamLocal
+    this.streamLocal = null
+    this.metadata = null
+
+    try {
+      this.room?.removeStream(stream)
+    } catch (erro) {
+      console.warn('[sala] removeStream falhou', erro)
+    }
+
+    for (const peerId of this.alvos) {
+      try {
+        this.room?.removeStream(stream, { target: peerId })
+      } catch {
+        /* peer pode ter saído */
+      }
+    }
+    this.alvos.clear()
+
+    pararStream(stream)
+
+    this.transmissao?.clear().catch((erro) => {
+      console.warn('[sala] limpar estado de transmissão falhou', erro)
+    })
+
+    this.#emitir('captura-encerrada')
+  }
+
+  /* --------------------------- distribuição ------------------------------- */
+
+  #sincronizarAlvos() {
+    if (!this.room || !this.streamLocal) return
+
+    const desejados = new Set()
+    for (const [peerId, info] of Object.entries(this.room.getPeers())) {
+      if (!info?.userId) continue
+      if (this.#deveReceberDe(this.perfil.get(info.userId))) desejados.add(peerId)
+    }
+
+    for (const peerId of desejados) {
+      if (this.alvos.has(peerId)) continue
+      this.alvos.add(peerId)
+      this.#enviarStreamParaPeer(peerId)
+    }
+
+    for (const peerId of [...this.alvos]) {
+      if (desejados.has(peerId)) continue
+      this.alvos.delete(peerId)
+      try {
+        this.room.removeStream(this.streamLocal, { target: peerId })
+      } catch {
+        /* ignora */
+      }
+    }
+  }
+
+  #enviarStreamParaPeer(peerId, tentativa = 0) {
+    if (!this.streamLocal || !this.metadata || !this.room) return
+    this.room
+      .addStream(this.streamLocal, { target: peerId, metadata: this.metadata })
+      .then(() => this.#aplicarLimitePeer(peerId))
+      .catch((erro) => {
+        console.warn('[sala] addStream para peer falhou', erro)
+        if (tentativa < 3) {
+          this.#agendar(() => this.#enviarStreamParaPeer(peerId, tentativa + 1), 1200)
+        } else {
+          this.alvos.delete(peerId)
+        }
+      })
+  }
+
+  #aplicarLimitePeer(peerId) {
+    const tentar = () => {
+      const info = this.room?.getPeers()?.[peerId]
+      if (!info?.connection || !this.streamLocal) return
+      aplicarLimitesDeEncode(info.connection, PRESETS[this.presetAtual], {
+        bitrate: this.bitrateAtual,
+        conteudo: this.conteudoAtual
+      })
+    }
+    tentar()
+    this.#agendar(tentar, 600)
+    this.#agendar(tentar, 2500)
+  }
+
+  /* -------------------------------- sair ---------------------------------- */
+
+  async sair() {
+    if (this.saindo) return
+    this.saindo = true
+
+    for (const id of this.timers) clearTimeout(id)
+    this.timers.clear()
+
+    this.#encerrarLocal()
+
+    const room = this.room
+    this.room = null
+    this.self = null
+    this.recebidos.clear()
+
+    if (room) {
+      try {
+        await room.leave()
+      } catch (erro) {
+        console.warn('[sala] leave falhou', erro)
+      }
+    }
+
+    this.#emitir('saiu')
+  }
+}

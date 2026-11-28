@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080b10" />
+    <meta
+      name="description"
+      content="Compartilhe sua tela com ate 4 pessoas pelo navegador. Sem instalar, sem conta e sem servidor."
+    />
+    <title>Tela P2P - compartilhe sua tela</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Evita flash de conteúdo não estilizado (FOUC) -->
+    <style>
+      body { visibility: hidden; }
+      body.app-pronto { visibility: visible; }
+    </style>
+  </head>
+  <body>
+    <div class="fundo" aria-hidden="true">
+      <div class="fundo-brilho fundo-brilho-1"></div>
+      <div class="fundo-brilho fundo-brilho-2"></div>
+      <div class="fundo-grade"></div>
+    </div>
+
+    <!-- ============================== ENTRADA ============================== -->
+    <main id="tela-entrada" class="tela tela-entrada">
+      <header class="topo">
+        <a class="marca" href="./" aria-label="Tela P2P - inicio">
+          <span class="marca-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="12" rx="2.5" />
+              <path d="M9 20h6M12 16v4" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="marca-nome">Tela<span>P2P</span></span>
+        </a>
+        <span class="tag-beta">beta</span>
+        <span class="topo-espaco"></span>
+        <a class="topo-link" href="#como-funciona">Como funciona</a>
+        <a class="topo-link" href="#limites">Limites</a>
+      </header>
+
+      <section class="hero">
+        <div class="hero-texto">
+          <div class="selo">
+            <span class="ponto-vivo"></span>
+            Sem servidor. Sem instalar.
+          </div>
+          <h1>Sua tela na casa de quem você quiser.</h1>
+          <p class="hero-sub">
+            Até <strong>5 pessoas</strong> na mesma sala pelo navegador, podendo todas transmitir a
+            tela ao mesmo tempo em 720p ou 1080p a 30 fps. Cada pessoa clica em quem quer assistir.
+          </p>
+          <ul class="chips" aria-label="Caracteristicas">
+            <li>Até 5 pessoas</li>
+            <li>720p30 ou 1080p30</li>
+            <li>Sem áudio</li>
+            <li>Vídeo P2P criptografado</li>
+          </ul>
+          <p class="hero-nota">
+            Feito para rodar em página estática. A sinalização usa relays públicos; o vídeo vai
+            direto de um navegador para o outro.
+          </p>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="mock-janela">
+            <div class="mock-barra">
+              <span class="mock-bolinha"></span>
+              <span class="mock-bolinha"></span>
+              <span class="mock-bolinha"></span>
+              <span class="mock-url">tela-p2p / sala 7K2M-9QX4</span>
+            </div>
+            <div class="mock-tela">
+              <div class="mock-live"><span class="ponto-vivo"></span> AO VIVO</div>
+              <div class="mock-scan"></div>
+              <div class="mock-play">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                </svg>
+              </div>
+              <div class="mock-avatares">
+                <span class="mock-avatar a1">A</span>
+                <span class="mock-avatar a2">B</span>
+                <span class="mock-avatar a3">C</span>
+                <span class="mock-avatar a4">D</span>
+                <span class="mock-mais">+1</span>
+              </div>
+            </div>
+            <div class="mock-rodape">
+              <span class="mock-stats">1920×1080 · 30 fps · 6,4 Mbps</span>
+              <span class="mock-rota">P2P direto</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="entrada-area">
+        <div id="card-entrada" class="card card-entrada">
+          <div class="card-cabecalho">
+            <h2 id="entrada-titulo">Entrar em uma sala</h2>
+            <p id="entrada-descricao">
+              Crie uma sala e mande o link. Quem abrir entra direto, sem instalar nada.
+            </p>
+          </div>
+
+          <div class="campo">
+            <label for="nome">Seu nome</label>
+            <input
+              id="nome"
+              name="nome"
+              type="text"
+              maxlength="24"
+              autocomplete="nickname"
+              placeholder="Como você quer aparecer?"
+            />
+          </div>
+
+          <!-- Estado normal: criar ou entrar com codigo -->
+          <div id="modo-normal" class="modo-normal">
+            <div class="campo">
+              <label for="codigo-nova-sala">Código ou nome da nova sala <span>(opcional)</span></label>
+              <input id="codigo-nova-sala" name="codigo-nova-sala" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24" placeholder="Ex.: REUNIAO-SEXTA" aria-describedby="ajuda-codigo-nova-sala" />
+              <small id="ajuda-codigo-nova-sala" class="campo-ajuda">Use letras e números. Se deixar vazio, geramos um código.</small>
+            </div>
+            <div class="campo">
+              <label>Limite de pessoas</label>
+              <div id="vagas-opcoes" class="vagas-opcoes" role="group" aria-label="Limite de pessoas na sala">
+                <button class="vaga" type="button" data-vagas="2">2</button>
+                <button class="vaga" type="button" data-vagas="3">3</button>
+                <button class="vaga" type="button" data-vagas="4">4</button>
+                <button class="vaga" type="button" data-vagas="5">5</button>
+              </div>
+              <small class="campo-ajuda">Incluindo você. Quem tentar entrar depois do limite vê “sala cheia”.</small>
+            </div>
+
+            <button id="btn-criar" class="btn btn-primario btn-largo" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
+              Criar uma sala
+            </button>
+
+            <div class="divisor"><span>ou entre com um código</span></div>
+
+            <div class="linha-codigo">
+              <input
+                id="input-codigo"
+                name="codigo"
+                type="text"
+                inputmode="text"
+                autocapitalize="characters"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="300"
+                placeholder="Ex.: 7K2M-9QX4 ou cole o link"
+                aria-label="Código ou link da sala"
+              />
+              <button id="btn-entrar-codigo" class="btn btn-secundario" type="button">
+                Entrar
+              </button>
+            </div>
+          </div>
+
+          <!-- Estado convite: link com ?sala=CODIGO -->
+          <div id="modo-convite" class="modo-convite" hidden>
+            <div class="convite-caixa">
+              <span class="convite-rotulo">Você foi convidado para a sala</span>
+              <strong id="codigo-convite" class="codigo-grande">----</strong>
+            </div>
+            <button id="btn-entrar-convite" class="btn btn-primario btn-largo" type="button">
+              Entrar na sala
+            </button>
+            <button id="link-criar-outra" class="link-botao" type="button">
+              Criar uma nova sala
+            </button>
+          </div>
+
+          <p id="entrada-status" class="entrada-status" role="status" aria-live="polite"></p>
+          <p class="entrada-nota">
+            Qualquer pessoa com o link pode entrar, até o limite que você definir (máximo de 5).
+            O código é a única proteção: não compartilhe fora do grupo.
+          </p>
+        </div>
+      </section>
+
+      <section id="como-funciona" class="secao">
+        <h2 class="secao-titulo">Como funciona</h2>
+        <div class="passos">
+          <article class="passo">
+            <span class="passo-numero">01</span>
+            <h3>Crie a sala</h3>
+            <p>Escolha um código/nome ou deixe o app gerar um. Depois, envie o link.</p>
+          </article>
+          <article class="passo">
+            <span class="passo-numero">02</span>
+            <h3>Mande o link</h3>
+            <p>Até 4 pessoas entram pelo navegador, no computador ou no celular, para assistir.</p>
+          </article>
+          <article class="passo">
+            <span class="passo-numero">03</span>
+            <h3>Escolha a tela</h3>
+            <p>O navegador pergunta qual monitor ou janela compartilhar. O fps fica travado em 30.</p>
+          </article>
+          <article class="passo">
+            <span class="passo-numero">04</span>
+            <h3>Escolha quem assistir</h3>
+            <p>Até 5 pessoas podem transmitir juntas. Clique em quem quiser abrir — ótimo para o 4G.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="limites" class="secao">
+        <h2 class="secao-titulo">Limites honestos</h2>
+        <div class="limites">
+          <div class="limite">
+            <h3>O seletor é do navegador</h3>
+            <p>
+              A escolha de monitor ou janela é a do Chrome/Edge, sem miniaturas próprias. "Tela
+              inteira" é um monitor por vez.
+            </p>
+          </div>
+          <div class="limite">
+            <h3>Jogo em fullscreen exclusivo</h3>
+            <p>
+              Pode sair preto. Use o modo borderless ou janela. Conteúdo com DRM, como Netflix,
+              também sai preto.
+            </p>
+          </div>
+          <div class="limite">
+            <h3>Sem TURN por padrão</h3>
+            <p>
+              Cerca de 10 a 15% das redes (CGNAT, 4G, firewall rígido) podem não conectar direto.
+              O diagnóstico mostra quando isso acontece.
+            </p>
+          </div>
+          <div class="limite">
+            <h3>Celular só assiste</h3>
+            <p>
+              Assistir funciona no celular. Transmitir tela é feito pelo Chrome/Edge no
+              computador.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="rodape">
+        <span>Tela P2P · protótipo</span>
+        <span>Sem áudio · sem chat · só compartilhamento de tela</span>
+      </footer>
+    </main>
+
+    <!-- ================================ SALA ================================ -->
+    <main id="tela-sala" class="tela tela-sala" hidden>
+      <header class="sala-topo">
+        <a class="marca marca-pequena" href="./" id="marca-sala" aria-label="Tela P2P">
+          <span class="marca-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="12" rx="2.5" />
+              <path d="M9 20h6M12 16v4" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="marca-nome">Tela<span>P2P</span></span>
+        </a>
+
+        <span class="topo-espaco"></span>
+
+        <span class="pill" id="contador-participantes" title="Participantes na sala">1/5</span>
+        <span class="pill pill-suave" id="status-sinalizacao" title="Relays de sinalização conectados">sinalizando…</span>
+
+        <button id="btn-sair" class="btn btn-fantasma btn-pequeno" type="button">
+          Sair
+        </button>
+      </header>
+
+      <div class="sala-grid">
+        <div class="palco-col">
+          <div id="galeria" class="galeria vazia">
+            <div id="galeria-vazia" class="palco-placeholder">
+              <div class="placeholder-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="4" width="18" height="12" rx="2.5" />
+                  <path d="M9 20h6M12 16v4" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h2 id="placeholder-titulo">Ninguém está transmitindo</h2>
+              <p id="placeholder-texto">
+                Até 5 pessoas podem transmitir ao mesmo tempo. Quando alguém começar, aparece aqui para você clicar e assistir.
+              </p>
+            </div>
+          </div>
+
+          <div class="palco-rodape">
+            <span id="palco-stats" class="palco-stats">Sem vídeo</span>
+            <span class="palco-aviso">30 fps travado · sem áudio</span>
+          </div>
+
+          <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
+
+          <details id="diagnostico" class="diagnostico">
+            <summary>
+              <span>Diagnóstico da conexão</span>
+              <span class="diag-resumo" id="diag-resumo-topo">aguardando</span>
+            </summary>
+            <div class="diag-conteudo">
+              <div class="diag-cartoes">
+                <div class="diag-cartao">
+                  <span>Sua captura</span>
+                  <strong id="diag-sua-captura">—</strong>
+                </div>
+                <div class="diag-cartao">
+                  <span>Conexões</span>
+                  <strong id="diag-conexoes">0</strong>
+                </div>
+                <div class="diag-cartao">
+                  <span>Sinalização</span>
+                  <strong id="diag-sinalizacao">—</strong>
+                </div>
+                <div class="diag-cartao">
+                  <span>Rota</span>
+                  <strong id="diag-rota">—</strong>
+                </div>
+              </div>
+
+              <div class="diag-tabela-wrap">
+                <table class="diag-tabela">
+                  <thead>
+                    <tr>
+                      <th>Participante</th>
+                      <th>Direção</th>
+                      <th>Resolução</th>
+                      <th>FPS</th>
+                      <th>Bitrate</th>
+                      <th>Codec</th>
+                      <th>Perda</th>
+                      <th>Jitter</th>
+                      <th>RTT</th>
+                      <th>Rota</th>
+                      <th>Limite</th>
+                    </tr>
+                  </thead>
+                  <tbody id="diag-tabela-corpo">
+                    <tr>
+                      <td colspan="10" class="diag-vazio">Nenhuma conexão ainda.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="diag-rodape">
+                <span id="diag-relays">Relays: —</span>
+                <span id="diag-atualizado">Atualiza a cada 2s</span>
+              </div>
+              <p class="diag-nota">
+                Perda e jitter são medidos no receptor. "TURN (relay)" indica que o vídeo passou por
+                um relay; "Direta (P2P)" indica conexão direta entre os navegadores.
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <aside class="lateral">
+          <section class="card card-transmitir">
+            <div class="card-cabecalho compacto">
+              <h2>Transmitir</h2>
+              <p>Escolha a qualidade e o que compartilhar.</p>
+            </div>
+
+            <div class="presets" role="group" aria-label="Qualidade da transmissão">
+              <button id="preset-720" class="preset" type="button" data-preset="720p30">
+                <strong>720p</strong>
+                <span>30 fps · até 4 Mbps</span>
+              </button>
+              <button id="preset-1080" class="preset" type="button" data-preset="1080p30">
+                <strong>1080p</strong>
+                <span>30 fps · até 8 Mbps</span>
+              </button>
+            </div>
+            <p id="preset-detalhe" class="preset-detalhe">720p · 30 fps · até 4 Mbps por pessoa</p>
+
+            <div class="presets presets-conteudo" role="group" aria-label="Tipo de conteúdo">
+              <button id="conteudo-texto" class="preset" type="button" data-conteudo="texto">
+                <strong>Texto</strong>
+                <span>janelas, código, slides</span>
+              </button>
+              <button id="conteudo-jogo" class="preset" type="button" data-conteudo="jogo">
+                <strong>Jogo</strong>
+                <span>movimento rápido</span>
+              </button>
+            </div>
+            <p id="conteudo-detalhe" class="preset-detalhe">Texto · prioriza nitidez de texto e bordas</p>
+
+            <div id="transmitir-controles" class="transmitir-controles">
+              <button id="btn-transmitir-tela" class="btn btn-primario btn-largo" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2.5" />
+                  <path d="M9 20h6M12 16v4" stroke-linecap="round" />
+                </svg>
+                Transmitir tela inteira
+              </button>
+              <button id="btn-transmitir-janela" class="btn btn-secundario btn-largo" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="M3 9h18" />
+                </svg>
+                Transmitir uma janela
+              </button>
+              <p id="transmitir-dica" class="dica">
+                O navegador vai pedir para escolher o monitor ou a janela. O fps fica travado em 30.
+              </p>
+            </div>
+
+            <div id="painel-transmitindo" class="painel-transmitindo" hidden>
+              <div class="transmitindo-status">
+                <span class="ponto-vivo"></span>
+                <div>
+                  <strong>Você está transmitindo</strong>
+                  <span id="transmitindo-detalhe">720p · 30 fps</span>
+                </div>
+              </div>
+              <button id="btn-parar" class="btn btn-perigo btn-largo" type="button">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="7" y="7" width="10" height="10" rx="1.5" />
+                </svg>
+                Parar transmissão
+              </button>
+            </div>
+
+            <div id="painel-ocupado" class="painel-ocupado" hidden>
+              <div class="ocupado-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" stroke-linecap="round" />
+                </svg>
+              </div>
+              <strong id="ocupado-texto">Limite de transmissões atingido</strong>
+              <p>Até 5 pessoas ao mesmo tempo. Espere alguém parar.</p>
+            </div>
+
+            <p id="aviso-captura" class="dica dica-aviso" hidden></p>
+          </section>
+
+          <section class="card card-participantes">
+            <div class="card-cabecalho compacto linha">
+              <div>
+                <h2>Participantes</h2>
+                <p>Limite definido por quem criou a sala.</p>
+              </div>
+              <span id="participantes-contagem" class="contagem">1/5</span>
+            </div>
+            <div id="vagas-dono" class="linha-vagas" hidden>
+              <label for="sel-vagas">Limite de pessoas</label>
+              <select id="sel-vagas">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+            <ul id="lista-participantes" class="lista-participantes"></ul>
+            <label class="linha-auto participantes-auto" for="chk-auto">
+              <input id="chk-auto" type="checkbox" />
+              <span>Abrir novas transmissões automaticamente</span>
+            </label>
+            <span class="ao-vivo-economia participantes-economia">Desligado por padrão para economizar banda e 4G</span>
+            <p id="dono-aviso" class="dica" hidden>
+              Você é o dono desta sala e pode encerrar a transmissão de qualquer pessoa.
+            </p>
+            <p id="participantes-vazio" class="dica" hidden>
+              Você está sozinho. Copie o link e mande para alguém entrar.
+            </p>
+          </section>
+
+          <section class="card card-convite">
+            <div class="card-cabecalho compacto">
+              <h2>Convite</h2>
+              <p>Mande o link para quem vai assistir.</p>
+            </div>
+            <div class="linha-link">
+              <input id="link-sala" type="text" readonly aria-label="Link da sala" />
+              <button id="btn-copiar-link" class="btn btn-secundario btn-icone-texto" type="button">
+                Copiar
+              </button>
+            </div>
+            <div class="linha-codigo-rodape">
+              <span class="rotulo-mini">Código</span>
+              <strong id="codigo-rodape" class="codigo-mini">----</strong>
+              <button id="btn-copiar-codigo" class="link-botao" type="button">Copiar código</button>
+            </div>
+            <button id="btn-compartilhar" class="btn btn-primario btn-largo" type="button">
+              Compartilhar link da sala
+            </button>
+            <p id="aviso-link-local" class="dica dica-aviso" hidden></p>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ============================ MODAL SALA CHEIA ======================== -->
+    <div id="modal-sala-cheia" class="modal" hidden>
+      <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+        <div class="modal-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke-linecap="round" />
+            <path d="M17 8h5M19.5 5.5v5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h2 id="modal-titulo">Sala cheia</h2>
+        <p id="modal-texto">
+          O limite é de <strong>5 pessoas</strong> na sala. Peça para alguém sair ou crie outra sala.
+        </p>
+        <button id="btn-voltar-cheia" class="btn btn-primario btn-largo" type="button">
+          Voltar ao início
+        </button>
+      </div>
+    </div>
+
+    <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
