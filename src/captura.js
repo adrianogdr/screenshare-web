@@ -50,6 +50,12 @@ export const CONTEUDO_PADRAO = 'texto'
 
 const BITRATE_MINIMO = 600_000
 
+// Bitrate mínimo por preset (evita queda para 320p quando banda aperta)
+const BITRATE_MINIMO_PRESET = {
+  '720p30': 1_800_000,  // ~1.8 Mbps mínimo para 720p legível
+  '1080p30': 3_500_000  // ~3.5 Mbps mínimo para 1080p legível
+}
+
 export function presetValido(id) {
   return Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : PRESET_PADRAO
 }
@@ -74,7 +80,8 @@ export function bitrateParaResolucao(presetId, settings, conteudoId) {
   const fps = Math.min(30, Number(settings?.frameRate) || 30)
   const calculado = Math.round(largura * altura * fps * modo.fator)
 
-  return Math.max(BITRATE_MINIMO, Math.min(preset.bitrate, calculado))
+  const minimoPreset = BITRATE_MINIMO_PRESET[preset.id] ?? BITRATE_MINIMO
+  return Math.max(minimoPreset, Math.min(preset.bitrate, calculado))
 }
 
 export async function capturarTela(presetId, superficie = 'monitor', conteudoId = CONTEUDO_PADRAO) {
@@ -185,6 +192,10 @@ export async function aplicarLimitesDeEncode(connection, preset, opcoes = {}) {
       for (const encoding of params.encodings) {
         encoding.maxBitrate = maxBitrate
         encoding.maxFramerate = 30
+        // Evita downscaling automático da resolução (1 = não reduzir)
+        if (encoding.scaleResolutionDownBy !== undefined && encoding.scaleResolutionDownBy > 1) {
+          encoding.scaleResolutionDownBy = 1
+        }
       }
 
       await sender.setParameters(params)
