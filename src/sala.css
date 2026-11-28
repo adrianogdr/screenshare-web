@@ -1330,6 +1330,10 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
+.galeria.unico:has(.tile-max) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .tile-max {
   grid-row: span 4;
 }
