@@ -581,16 +581,6 @@ function ligarEventosSala(nova) {
     if (nomes?.length) toast(`${nomes.join(', ')} saiu${nomes.length > 1 ? 'ram' : ''} da sala (limite).`, 'aviso')
   })
 
-  nova.addEventListener('auto-ajuste', (evento) => {
-    if (!ativa()) return
-    const { de, para, motivo } = evento.detail || {}
-    if (motivo === 'banda-baixa') {
-      toast(`⚠ Banda instável - qualidade ajustada: ${de} → ${para}`, 'aviso', 6000)
-    } else if (motivo === 'banda-alta') {
-      toast(`✓ Banda estável - qualidade restaurada: ${de} → ${para}`, 'sucesso', 4000)
-    }
-  })
-
   nova.addEventListener('falha-conexao', (evento) => {
     if (!ativa()) return
     mostrarAvisoConexao(evento.detail)

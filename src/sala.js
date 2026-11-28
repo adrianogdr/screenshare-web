@@ -63,7 +63,6 @@ export class Sala extends EventTarget {
     this.recebidos = new Map()
     this.alvos = new Set()
     this.saindo = false
-    this._autoAjusteInterval = null
   }
 
   get eu() {
@@ -561,7 +560,6 @@ export class Sala extends EventTarget {
     this.#emitir('captura-iniciada', { stream, preset: presetId, conteudo: conteudoId })
     this.#emitirTransmissores()
     this.#emitirParticipantes()
-    this._iniciarAutoAjusteQualidade()
     return { stream, preset: presetId, conteudo: conteudoId }
   }
 
@@ -623,76 +621,6 @@ export class Sala extends EventTarget {
   }
 
 
-  /** Auto-ajuste de qualidade baseado em banda sustentada.
-   *  Se bitrate real cai abaixo de 60% do teto por ~15s -> baixa 1080p->720p
-   *  Se bitrate real sobe acima de 85% do teto por ~30s -> sobe 720p->1080p
-   */
-  _iniciarAutoAjusteQualidade() {
-    if (this._autoAjusteInterval) return // já rodando
-
-    let contadorBaixo = 0
-    let contadorOk = 0
-    let presetAtual = this.presetAtual
-
-    this._autoAjusteInterval = setInterval(async () => {
-      if (!this.room || !this.streamLocal) {
-        this._pararAutoAjusteQualidade()
-        return
-      }
-
-      // Pega o sender do stream local
-      const senders = this.room.getPeers?.() 
-        ? Object.values(this.room.getPeers()).flatMap(p => p.connection?.getSenders?.() || [])
-        : []
-      const sender = senders.find(s => s.track === this.streamLocal.getVideoTracks()[0])
-      if (!sender) return
-
-      const stats = await sender.getStats().catch(() => null)
-      if (!stats) return
-
-      let bitrateReal = 0
-      stats.forEach(r => {
-        if (r.type === 'outbound-rtp' && r.kind === 'video') {
-          bitrateReal = Math.max(bitrateReal, r.bitrate || 0)
-        }
-      })
-
-      const teto = this.bitrateAtual
-      if (!teto) return
-
-      const ratio = bitrateReal / teto
-
-      if (ratio < 0.6) { // abaixo de 60% do teto
-        contadorBaixo++
-        contadorOk = 0
-        if (contadorBaixo >= 5 && presetAtual === '1080p30') {
-          console.log('[auto-ajuste] Banda baixa sustentada -> 720p')
-          await this.#trocarQualidade('720p30')
-          presetAtual = '720p30'
-          contadorBaixo = 0
-          this.#emitir('auto-ajuste', { de: '1080p30', para: '720p30', motivo: 'banda-baixa' })
-        }
-      } else if (ratio > 0.85) { // acima de 85% do teto
-        contadorOk++
-        contadorBaixo = 0
-        if (contadorOk >= 10 && presetAtual === '720p30') {
-          console.log('[auto-ajuste] Banda estável alta -> 1080p')
-          await this.#trocarQualidade('1080p30')
-          presetAtual = '1080p30'
-          contadorOk = 0
-          this.#emitir('auto-ajuste', { de: '720p30', para: '1080p30', motivo: 'banda-alta' })
-        }
-      }
-    }, 3000)
-  }
-
-  _pararAutoAjusteQualidade() {
-    if (this._autoAjusteInterval) {
-      clearInterval(this._autoAjusteInterval)
-      this._autoAjusteInterval = null
-    }
-  }
-
   async #trocarQualidade(novoPreset) {
     if (!this.streamLocal || !this.room) return
     const superficie = 'monitor' // mantém a mesma superfície
@@ -703,7 +631,6 @@ export class Sala extends EventTarget {
 
   async pararTransmissao() {
     if (!this.room) return
-    this._pararAutoAjusteQualidade()
     this.#encerrarLocal()
     this.#emitirTransmissores()
     this.#emitirParticipantes()
