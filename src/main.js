@@ -523,8 +523,24 @@ function ligarEventosSala(nova) {
     sincronizarGaleria()
   })
 
-  nova.addEventListener('captura-iniciada', () => {
+  nova.addEventListener('captura-iniciada', (evento) => {
     if (!ativa()) return
+    const { stream, preset: presetId } = evento.detail
+    if (stream) {
+      const track = stream.getVideoTracks()[0]
+      const settings = track?.getSettings?.()
+      const preset = PRESETS[presetId]
+      if (settings?.width && settings?.height && preset) {
+        if (settings.width < preset.largura || settings.height < preset.altura) {
+          toast(
+            `⚠ Resolução capturada (${settings.width}×${settings.height}) abaixo do ${preset.rotulo} (${preset.largura}×${preset.altura}). ` +
+            'Compartilhe a tela inteira ou uma janela maior.',
+            'aviso',
+            8000
+          )
+        }
+      }
+    }
     renderTransmissores()
     sincronizarGaleria()
   })

@@ -90,8 +90,8 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
   const stream = await navigator.mediaDevices.getDisplayMedia({
     video: {
       frameRate: { ideal: 30, max: 30 },
-      width: { max: preset.largura },
-      height: { max: preset.altura },
+      width: { ideal: preset.largura },
+      height: { ideal: preset.altura },
       displaySurface: superficie
     },
     audio: false,
@@ -108,16 +108,25 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
     throw erro
   }
 
-  // Reforça o teto de 30 fps e a resolução máxima no track capturado.
+  // Reforça o teto de 30 fps e a resolução alvo no track capturado.
   // Se o navegador não aceitar, segue com o que ele entregou.
   try {
     await track.applyConstraints({
       frameRate: { ideal: 30, max: 30 },
-      width: { max: preset.largura },
-      height: { max: preset.altura }
+      width: { ideal: preset.largura },
+      height: { ideal: preset.altura }
     })
   } catch (erro) {
     console.warn('[captura] applyConstraints falhou', erro)
+  }
+
+  // Verifica se a resolução capturada está abaixo do preset e avisa.
+  const { width, height } = track.getSettings?.() ?? {}
+  if (width && height && (width < preset.largura || height < preset.altura)) {
+    console.warn(
+      `[captura] Resolução capturada (${width}×${height}) abaixo do preset ${preset.id} (${preset.largura}×${preset.altura}). ` +
+      'Compartilhe a tela inteira ou uma janela maior.'
+    )
   }
 
   // H.264 e vários encoders de hardware recusam altura/largura ímpar.
