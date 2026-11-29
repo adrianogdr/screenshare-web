@@ -41,7 +41,10 @@ export const CONTEUDOS = {
     rotulo: 'Jogo',
     detalhe: 'prioriza fluidez do movimento',
     hint: 'motion',
-    degradacao: 'maintain-framerate',
+    // Mantém a RESOLUÇÃO mesmo com banda apertada. Com "maintain-framerate" o
+    // Chrome reduz a imagem em degraus (1920→960→480→320×180) para segurar os
+    // 30 fps, e essa redução fica "grudada" mesmo quando a banda volta.
+    degradacao: 'maintain-resolution',
     fator: 0.1
   }
 }
@@ -192,10 +195,10 @@ export async function aplicarLimitesDeEncode(connection, preset, opcoes = {}) {
       for (const encoding of params.encodings) {
         encoding.maxBitrate = maxBitrate
         encoding.maxFramerate = 30
-        // Evita downscaling automático da resolução (1 = não reduzir)
-        if (encoding.scaleResolutionDownBy !== undefined && encoding.scaleResolutionDownBy > 1) {
-          encoding.scaleResolutionDownBy = 1
-        }
+        // 1 = nunca reduzir a resolução no encoder. Sem isso, sob banda baixa o
+        // Chrome desce até 320×180 e não volta sozinho.
+        encoding.scaleResolutionDownBy = 1
+        encoding.priority = 'high'
       }
 
       await sender.setParameters(params)

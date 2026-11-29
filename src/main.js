@@ -1250,9 +1250,16 @@ function atualizarStatsPalco(resumo) {
     else partes.push(`${resumo.conexoes} conex${resumo.conexoes > 1 ? 'ões' : 'ão'}`)
   }
 
+  if (resumo.reduzido) partes.push('recebendo reduzido')
+
   els.palcoStats.textContent = partes.length ? partes.join(' · ') : 'Sem vídeo'
   els.palcoStats.classList.toggle('perda', (resumo.perda ?? 0) >= 5)
-  els.palcoStats.classList.toggle('banda-baixa', resumo.limitacao === 'bandwidth')
+  els.palcoStats.classList.toggle('banda-baixa', resumo.limitacao === 'bandwidth' || Boolean(resumo.reduzido))
+  els.palcoStats.title = resumo.reduzido
+    ? 'O transmissor está enviando em resolução menor: o upload dele está limitado. Peça 720p ou menos viewers.'
+    : resumo.rota === 'TURN (relay)'
+      ? 'Conexão via relay TURN: a banda é menor que numa conexão direta.'
+      : ''
 
   // Aviso no painel de transmissão se banda está limitando
   if (resumo.direcao === 'envio' && resumo.limitacao === 'bandwidth') {

@@ -698,7 +698,11 @@ export class Sala extends EventTarget {
     if (!this.streamLocal || !this.metadata || !this.room) return
     this.room
       .addStream(this.streamLocal, { target: peerId, metadata: this.metadata })
-      .then(() => this.#aplicarLimitePeer(peerId))
+      .then(() => {
+        this.#aplicarLimitePeer(peerId)
+        this.#agendar(() => this.#vigiarResolucaoEnviada(peerId), 10_000)
+        this.#agendar(() => this.#vigiarResolucaoEnviada(peerId), 30_000)
+      })
       .catch((erro) => {
         console.warn('[sala] addStream para peer falhou', erro)
         if (tentativa < 3) {
@@ -721,6 +725,36 @@ export class Sala extends EventTarget {
     tentar()
     this.#agendar(tentar, 600)
     this.#agendar(tentar, 2500)
+    this.#agendar(tentar, 6000)
+  }
+
+  /**
+   * O encoder do Chrome pode reduzir a resolução sozinho (até 320×180) quando
+   * acha que a banda caiu, e costuma ficar preso nesse degrau. Se isso
+   * acontecer, reaplica os parâmetros (scaleResolutionDownBy = 1).
+   */
+  #vigiarResolucaoEnviada(peerId) {
+    const larguraAlvo = Number(settingsDoTrack(this.streamLocal?.getVideoTracks()[0])?.width) || 0
+    if (!larguraAlvo) return
+
+    const connection = this.room?.getPeers()?.[peerId]?.connection
+    if (!connection) return
+
+    connection
+      .getStats()
+      .then((relatorio) => {
+        let largura = 0
+        relatorio.forEach((stat) => {
+          if (stat.type === 'outbound-rtp' && stat.kind === 'video' && stat.frameWidth) {
+            largura = Math.max(largura, stat.frameWidth)
+          }
+        })
+        if (largura && largura < larguraAlvo * 0.6) {
+          console.warn(`[sala] encoder reduziu ${larguraAlvo}→${largura}; reaplicando limites`)
+          this.#aplicarLimitePeer(peerId)
+        }
+      })
+      .catch(() => {})
   }
 
   /* -------------------------------- sair ---------------------------------- */

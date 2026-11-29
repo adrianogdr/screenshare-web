@@ -1,5 +1,5 @@
 import { getRelaySockets } from 'trystero'
-import { CONTEUDOS, conteudoValido, settingsDoTrack } from './captura.js'
+import { CONTEUDOS, PRESETS, conteudoValido, presetValido, settingsDoTrack } from './captura.js'
 
 const INTERVALO_MS = 2000
 
@@ -296,20 +296,36 @@ export class Diagnostico {
         bitrate: envios.reduce((soma, linha) => soma + (linha.bitrate ?? 0), 0),
         perda: envios.length ? Math.max(...envios.map((linha) => linha.perda ?? 0)) : null,
         conexoes: envios.length,
-        limitacao: limitacaoPrincipal
+        limitacao: limitacaoPrincipal,
+        rota: envios[0]?.rota ?? null,
+        reduzido: false
       }
     }
 
     const recebimentos = linhas.filter((linha) => linha.direcao === 'recebimento')
     if (!recebimentos.length) return null
 
+    const principal = recebimentos[0]
+
+    // Compara o que chega com o preset anunciado pelo transmissor. Se chega
+    // bem menor (ex.: 320×180 de um 1080p), é o upload dele que está limitado.
+    const transmissor = this.sala.transmissores?.find((item) => item.userId === principal.userId)
+    const preset = transmissor ? PRESETS[presetValido(transmissor.qualidade)] : null
+    let reduzido = false
+    if (preset && principal.resolucao && principal.resolucao !== '—') {
+      const largura = Number(principal.resolucao.split('×')[0])
+      if (largura && largura < preset.largura * 0.6) reduzido = true
+    }
+
     return {
       direcao: 'recebimento',
-      resolucao: recebimentos[0].resolucao,
-      fps: recebimentos[0].fps,
+      resolucao: principal.resolucao,
+      fps: principal.fps,
       bitrate: recebimentos.reduce((soma, linha) => soma + (linha.bitrate ?? 0), 0),
       perda: Math.max(...recebimentos.map((linha) => linha.perda ?? 0)),
-      conexoes: recebimentos.length
+      conexoes: recebimentos.length,
+      rota: principal.rota,
+      reduzido
     }
   }
 
