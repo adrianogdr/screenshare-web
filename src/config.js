@@ -50,7 +50,10 @@ const ICE_SERVERS = [
   // TURN grátis (openrelay.metered.ca) — ajuda se P2P falhar (CGNAT/firewall)
   { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
   { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+  // TURN sobre TLS na 443: funciona em redes/VPNs que bloqueiam UDP
+  // (Cloudflare WARP, Wi-Fi corporativo, proxy). É a última rota possível.
+  { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
 ]
 
 // TURN configurável via env (sobrepõe o padrão se definido)

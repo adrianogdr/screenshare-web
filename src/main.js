@@ -1363,8 +1363,8 @@ function mostrarAvisoConexao({ nome, turnConfigurado }) {
     `conexao:${nome}`,
     `Não foi possível conectar com ${nome}`,
     turnConfigurado
-      ? 'O TURN configurado também falhou. Confira a URL e as credenciais.'
-      : 'A rede pode ser restritiva (CGNAT ou NAT simétrico). Para resolver, é preciso configurar um TURN.'
+      ? 'O TURN configurado também falhou. Confira a URL e as credenciais. Se um dos lados usa VPN (Cloudflare WARP, por exemplo), desative-a ou deixe só o modo DNS.'
+      : 'A rede pode ser restritiva (CGNAT, NAT simétrico ou VPN). Se alguém usa Cloudflare WARP, desative ou use o modo DNS apenas; senão é preciso configurar um TURN.'
   )
 }
 
