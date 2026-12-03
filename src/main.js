@@ -694,6 +694,12 @@ function renderParticipantes(lista, total, max) {
 
   els.listaParticipantes.replaceChildren()
 
+  // Quem está assistindo o quê (o nome vem do estado de perfil sincronizado).
+  const meuId = sala.eu?.userId
+  const assistindoPor = new Map()
+  for (const p of lista) assistindoPor.set(p.id, sala.assistindo(p.id))
+  const nomeCurto = (id) => (id === meuId ? 'você' : sala.nomeDoUsuario(id))
+
   for (const participante of lista) {
     const item = document.createElement('li')
     item.className = 'participante'
@@ -735,9 +741,29 @@ function renderParticipantes(lista, total, max) {
       ponto.className = 'ponto-vivo'
       badge.append(ponto, document.createTextNode('transmitindo'))
       meta.append(badge)
+
+      // Quantas pessoas estão assistindo essa transmissão agora.
+      const espectadores = lista.filter(
+        (p) => p.id !== participante.id && (assistindoPor.get(p.id) || []).includes(participante.id)
+      )
+      if (espectadores.length) {
+        const ver = document.createElement('span')
+        ver.className = 'participante-assistindo'
+        ver.textContent = `${espectadores.length} assistindo`
+        ver.title = `Assistindo: ${espectadores.map((p) => p.nome).join(', ')}`
+        meta.append(ver)
+      }
     } else {
+      const vendo = assistindoPor.get(participante.id) || []
       const texto = document.createElement('span')
-      texto.textContent = 'na sala'
+      if (vendo.length) {
+        const nomes = vendo.map(nomeCurto)
+        texto.className = 'participante-assistindo'
+        texto.textContent = `assistindo ${nomes[0]}${nomes.length > 1 ? ` +${nomes.length - 1}` : ''}`
+        texto.title = `Assistindo: ${nomes.join(', ')}`
+      } else {
+        texto.textContent = 'na sala'
+      }
       meta.append(texto)
     }
 

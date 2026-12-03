@@ -907,6 +907,14 @@
   color: var(--texto-3);
 }
 
+.participante-assistindo {
+  color: var(--texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
 .participante-acoes {
   width: 100%;
   display: flex;

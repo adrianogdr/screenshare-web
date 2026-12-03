@@ -145,6 +145,23 @@ export class Sala extends EventTarget {
     return (base.vendo || []).includes(this.self.userId)
   }
 
+  /** Transmissões que um participante está assistindo agora (userId dos donos). */
+  assistindo(userId) {
+    if (!userId) return []
+    const transmissores = this.transmissores
+      .map((item) => item.userId)
+      .filter((id) => id !== userId)
+    if (!transmissores.length) return []
+
+    const perfil =
+      userId === this.self?.userId ? this.meuPerfil : this.perfil?.get(userId)
+    const base = { ...PERFIL_INICIAL, ...(perfil ?? {}) }
+    if (base.auto) {
+      return transmissores.filter((id) => !(base.ocultos || []).includes(id))
+    }
+    return (base.vendo || []).filter((id) => transmissores.includes(id))
+  }
+
   /* -------------------------------- eventos ------------------------------- */
 
   #emitir(tipo, detalhe) {
