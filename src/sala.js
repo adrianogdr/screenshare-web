@@ -365,9 +365,14 @@ export class Sala extends EventTarget {
 
     if (erro.code === 'peer-connect-failed') {
       const peer = this.room?.getPeers()?.[erro.peerId]
+      const userId = peer?.userId || null
       this.#emitir('falha-conexao', {
         peerId: erro.peerId,
-        nome: peer?.userId ? this.nomeDoUsuario(peer.userId) : 'Um participante',
+        userId,
+        nome: userId ? this.nomeDoUsuario(userId) : '',
+        // Se a conexão nem subiu, o nome pode não ter chegado (vem pelo mesmo
+        // canal). Um código curto ajuda a identificar quem é.
+        codigo: String(userId || erro.peerId || '').slice(-4).toUpperCase(),
         turnConfigurado: Boolean(erro.turnConfigured)
       })
       return
@@ -382,10 +387,14 @@ export class Sala extends EventTarget {
     if (!userId) return 'Convidado'
     if (userId === this.self?.userId) return this.nome
     const perfil = this.perfil?.get(userId)
-    return perfil?.nome?.trim() || 'Convidado'
+    const nome = perfil?.nome?.trim()
+    if (nome) return nome
+    // Nome vem pelo canal de dados; se ainda não chegou (conexão falhou), um
+    // código curto permite diferenciar as pessoas na lista.
+    return `Convidado ${String(userId).slice(-4).toUpperCase()}`
   }
 
-  /** Só o dono: muda o limite de pessoas da sala (2 a 5, incluindo o dono). */
+  /** Só o dono: muda o limite de pessoas da sala (2 a 25, incluindo o dono). */
   async definirLimite(valor) {
     if (!this.souDono || !this.salaInfo) return this.limite
     const limite = vagasValidas(valor)

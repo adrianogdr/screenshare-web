@@ -1359,13 +1359,18 @@ function criarAviso(chave, titulo, texto, tipo = '') {
   els.avisos.append(caixa)
 }
 
-function mostrarAvisoConexao({ nome, turnConfigurado }) {
+function mostrarAvisoConexao({ nome, codigo, peerId, turnConfigurado }) {
+  const conhecido = nome && !nome.startsWith('Convidado')
+  const quem = conhecido
+    ? `${nome}${codigo ? ` (${codigo})` : ''}`
+    : `o participante ${codigo || '—'}`
+
   criarAviso(
-    `conexao:${nome}`,
-    `Não foi possível conectar com ${nome}`,
+    `conexao:${peerId || nome || 'peer'}`,
+    `Não foi possível conectar com ${quem}`,
     turnConfigurado
-      ? 'O TURN configurado também falhou. Confira a URL e as credenciais. Se um dos lados usa VPN (Cloudflare WARP, por exemplo), desative-a ou deixe só o modo DNS.'
-      : 'A rede pode ser restritiva (CGNAT, NAT simétrico ou VPN). Se alguém usa Cloudflare WARP, desative ou use o modo DNS apenas; senão é preciso configurar um TURN.'
+      ? 'O TURN configurado também falhou. Confira a URL e as credenciais. Se um dos lados usa VPN (Cloudflare One Client, por exemplo), desative-a ou deixe só o modo DNS.'
+      : 'A rede pode ser restritiva (CGNAT, NAT simétrico ou VPN). Se alguém usa Cloudflare One Client, desative ou use o modo DNS apenas; senão é preciso configurar um TURN.'
   )
 }
 
