@@ -50,11 +50,11 @@
           </div>
           <h1>Sua tela na casa de quem você quiser.</h1>
           <p class="hero-sub">
-            Até <strong>5 pessoas</strong> na mesma sala pelo navegador, podendo todas transmitir a
-            tela ao mesmo tempo em 720p ou 1080p a 30 fps. Cada pessoa clica em quem quer assistir.
+            Até <strong>25 pessoas</strong> na mesma sala pelo navegador, com até 5 transmissões
+            simultâneas em 720p ou 1080p a 30 fps. Cada pessoa clica em quem quer assistir.
           </p>
           <ul class="chips" aria-label="Caracteristicas">
-            <li>Até 5 pessoas</li>
+            <li>Até 25 pessoas</li>
             <li>720p30 ou 1080p30</li>
             <li>Sem áudio</li>
             <li>Vídeo P2P criptografado</li>
@@ -129,9 +129,9 @@
               <label>Limite de pessoas</label>
               <div id="vagas-opcoes" class="vagas-opcoes" role="group" aria-label="Limite de pessoas na sala">
                 <button class="vaga" type="button" data-vagas="2">2</button>
-                <button class="vaga" type="button" data-vagas="3">3</button>
-                <button class="vaga" type="button" data-vagas="4">4</button>
                 <button class="vaga" type="button" data-vagas="5">5</button>
+                <button class="vaga" type="button" data-vagas="10">10</button>
+                <button class="vaga" type="button" data-vagas="25">25</button>
               </div>
               <small class="campo-ajuda">Incluindo você. Quem tentar entrar depois do limite vê “sala cheia”.</small>
             </div>
@@ -180,7 +180,7 @@
 
           <p id="entrada-status" class="entrada-status" role="status" aria-live="polite"></p>
           <p class="entrada-nota">
-            Qualquer pessoa com o link pode entrar, até o limite que você definir (máximo de 5).
+            Qualquer pessoa com o link pode entrar, até o limite que você definir (máximo de 25).
             O código é a única proteção: não compartilhe fora do grupo.
           </p>
         </div>
@@ -267,7 +267,7 @@
 
         <span class="topo-espaco"></span>
 
-        <span class="pill" id="contador-participantes" title="Participantes na sala">1/5</span>
+        <span class="pill" id="contador-participantes" title="Participantes na sala">1/25</span>
         <span class="pill pill-suave" id="status-sinalizacao" title="Relays de sinalização conectados">sinalizando…</span>
 
         <button id="btn-sair" class="btn btn-fantasma btn-pequeno" type="button">
@@ -448,14 +448,11 @@
                 <h2>Participantes</h2>
                 <p>Limite definido por quem criou a sala.</p>
               </div>
-              <span id="participantes-contagem" class="contagem">1/5</span>
+              <span id="participantes-contagem" class="contagem">1/25</span>
             </div>
             <div id="vagas-dono" class="linha-vagas" hidden>
               <label for="sel-vagas">Limite de pessoas</label>
               <select id="sel-vagas">
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
                 <option value="5">5</option>
               </select>
             </div>
@@ -510,7 +507,7 @@
         </div>
         <h2 id="modal-titulo">Sala cheia</h2>
         <p id="modal-texto">
-          O limite é de <strong>5 pessoas</strong> na sala. Peça para alguém sair ou crie outra sala.
+          O limite é de <strong>25 pessoas</strong> na sala. Peça para alguém sair ou crie outra sala.
         </p>
         <button id="btn-voltar-cheia" class="btn btn-primario btn-largo" type="button">
           Voltar ao início

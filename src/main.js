@@ -19,6 +19,7 @@ import {
   CHAVE_PRESET,
   CODIGO_TAMANHO,
   MAX_PARTICIPANTES,
+  MIN_PARTICIPANTES,
   PUBLIC_URL,
   VAGAS_PADRAO
 } from './config.js'
@@ -1630,8 +1631,21 @@ function configurarEventos() {
 
 /* ============================== início ============================== */
 
+/** Monta as opções de limite de pessoas (2 a MAX_PARTICIPANTES) do dono. */
+function preencherLimiteVagas() {
+  if (!els.selVagas) return
+  els.selVagas.replaceChildren()
+  for (let n = MIN_PARTICIPANTES; n <= MAX_PARTICIPANTES; n += 1) {
+    const opcao = document.createElement('option')
+    opcao.value = String(n)
+    opcao.textContent = String(n)
+    els.selVagas.append(opcao)
+  }
+}
+
 function iniciar() {
   document.body.classList.add('app-pronto')
+  preencherLimiteVagas()
   const nomeSalvo = lerStorage(CHAVE_NOME)
   if (nomeSalvo) els.nome.value = nomeSalvo
 

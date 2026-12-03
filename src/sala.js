@@ -24,9 +24,10 @@ const PERFIL_INICIAL = Object.freeze({
   ocultos: []
 })
 
-// Quantas transmissões simultâneas a sala permite. Com 5 participantes, todas
-// podem transmitir; quem ASSISTE escolhe quantas receber (economiza download).
-export const MAX_TRANSMISSORES = MAX_PARTICIPANTES
+// Quantas transmissões simultâneas a sala permite. Fica travado em 5 mesmo com
+// salas maiores: o upload de quem transmite é bitrate × viewers, então liberar
+// mais que isso travaria a rede de quem está enviando.
+export const MAX_TRANSMISSORES = 5
 
 /**
  * Envolve a sala Trystero: presença, vários transmissores ao mesmo tempo,

@@ -2,7 +2,7 @@
 
 export const APP_ID = import.meta.env.VITE_APP_ID || 'tela-p2p-br/v1'
 
-export const MAX_PARTICIPANTES = 5
+export const MAX_PARTICIPANTES = 25
 export const MIN_PARTICIPANTES = 2
 export const VAGAS_PADRAO = MAX_PARTICIPANTES
 export const CODIGO_TAMANHO = 8
