@@ -5,18 +5,18 @@ export const PRESETS = {
   '720p30': {
     id: '720p30',
     rotulo: '720p',
-    detalhe: '720p · 30 fps · até 4 Mbps por pessoa',
+    detalhe: '720p · 30 fps · até 3 Mbps por pessoa',
     largura: 1280,
     altura: 720,
-    bitrate: 4_000_000
+    bitrate: 3_000_000
   },
   '1080p30': {
     id: '1080p30',
     rotulo: '1080p',
-    detalhe: '1080p · 30 fps · até 8 Mbps por pessoa',
+    detalhe: '1080p · 30 fps · até 6 Mbps por pessoa',
     largura: 1920,
     altura: 1080,
-    bitrate: 8_000_000
+    bitrate: 6_000_000
   }
 }
 

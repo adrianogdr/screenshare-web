@@ -1766,7 +1766,14 @@ function configurarEventos() {
   })
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) diagnostico?.atualizar()
+    if (document.hidden) return
+    diagnostico?.atualizar()
+    // Ao voltar de outra janela/aba, o navegador pode ter pausado ou
+    // desacelerado os <video>. Retoma a reprodução e reanexa se ficou preto.
+    for (const tile of tiles.values()) {
+      tentarPlayTile(tile)
+      if (tile.stream) agendarReanexoSePreto(tile, tile.stream)
+    }
   })
 
   window.addEventListener('beforeunload', (evento) => {
