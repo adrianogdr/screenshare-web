@@ -286,11 +286,19 @@ export class Sala extends EventTarget {
         }
 
         if (!ativo && userId && userId !== this.self?.userId) {
+          // A transmissão acabou (parou ou a pessoa saiu). As preferências
+          // valem só para aquela transmissão: se a mesma pessoa transmitir de
+          // novo (mesmo userId ao sair e voltar sem recarregar a página), o
+          // vídeo abre automaticamente outra vez em vez de ficar escondido.
           const meu = this.meuPerfil
-          if (!meu.auto && (meu.vendo || []).includes(userId)) {
+          const vendo = (meu.vendo || []).filter((id) => id !== userId)
+          const ocultos = (meu.ocultos || []).filter((id) => id !== userId)
+          const mudouVendo = vendo.length !== (meu.vendo || []).length
+          const mudouOcultos = ocultos.length !== (meu.ocultos || []).length
+          if (mudouVendo || mudouOcultos) {
             this.perfil
-              .set({ ...meu, vendo: meu.vendo.filter((id) => id !== userId) })
-              .catch((erro) => console.warn('[sala] limpar vendo falhou', erro))
+              .set({ ...meu, vendo, ocultos })
+              .catch((erro) => console.warn('[sala] limpar preferências falhou', erro))
           }
         }
 
@@ -356,7 +364,14 @@ export class Sala extends EventTarget {
       track.addEventListener(
         'ended',
         () => {
-          if (this.recebidos.has(dono)) this.recebidos.delete(dono)
+          // Um track antigo pode terminar DEPOIS de a pessoa voltar e abrir
+          // uma transmissão nova com o mesmo userId (sair e entrar sem
+          // recarregar a página). Só apaga se ainda for este mesmo stream;
+          // senão a transmissão nova seria removida junto e o card ficaria
+          // preso em "conectando".
+          const atual = this.recebidos.get(dono)
+          if (!atual || atual.stream !== stream) return
+          this.recebidos.delete(dono)
           this.#emitir('stream-removido', { dono })
         },
         { once: true }

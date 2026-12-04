@@ -1120,10 +1120,22 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
     playOverlay,
     stream: null,
     timerReanexo: null,
+    timerPlay: null,
     limparUnmute: null,
     souEu,
     desde: desde || Date.now()
   }
+
+  // Sempre que o navegador tiver um quadro pronto, tenta tocar de novo. Isso
+  // cobre o caso em que o primeiro play() foi interrompido durante a conexão.
+  const aoFicarPronto = () => {
+    if (tile.stream) tentarPlayTile(tile)
+  }
+  video.addEventListener('loadedmetadata', aoFicarPronto)
+  video.addEventListener('canplay', aoFicarPronto)
+  video.addEventListener('playing', () => {
+    tile.playOverlay.hidden = true
+  })
 
   playOverlay.addEventListener('click', () => tentarPlayTile(tile))
 
@@ -1163,22 +1175,58 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
   return tile
 }
 
-async function tentarPlayTile(tile) {
+async function tentarPlayTile(tile, tentativa = 0) {
   if (!tile.stream) return
+  const stream = tile.stream
+
+  if (tile.timerPlay) {
+    clearTimeout(tile.timerPlay)
+    tile.timerPlay = null
+  }
+
   try {
     await tile.video.play()
     tile.playOverlay.hidden = true
-  } catch {
+  } catch (erro) {
+    if (tile.stream !== stream) return
+
+    // Autoplay bloqueado de verdade: só um toque resolve.
+    if (erro?.name === 'NotAllowedError') {
+      tile.playOverlay.hidden = false
+      return
+    }
+
+    // AbortError/NotSupportedError costumam ser passageiros (o stream acabou
+    // de ser anexado ou o navegador pausou o elemento). Tenta de novo antes
+    // de pedir um toque, para o card não ficar com "Toque para reproduzir"
+    // sem motivo quando a pessoa volta a transmitir.
+    if (tentativa < 4) {
+      tile.timerPlay = setTimeout(() => {
+        tile.timerPlay = null
+        if (tile.stream === stream) tentarPlayTile(tile, tentativa + 1)
+      }, 600)
+      return
+    }
+
     tile.playOverlay.hidden = false
   }
 }
 
 function atualizarStreamTile(tile, stream) {
-  if (tile.stream === stream && tile.video.srcObject === stream) return
+  if (tile.stream === stream && tile.video.srcObject === stream) {
+    // Mesmo stream, mas o elemento pode ter sido pausado pelo navegador
+    // (troca de aba, conexão lenta). Retoma sem reanexar.
+    if (stream && tile.video.paused) tentarPlayTile(tile)
+    return
+  }
 
   if (tile.limparUnmute) {
     tile.limparUnmute()
     tile.limparUnmute = null
+  }
+  if (tile.timerPlay) {
+    clearTimeout(tile.timerPlay)
+    tile.timerPlay = null
   }
 
   tile.stream = stream
@@ -1252,6 +1300,10 @@ function removerTile(userId) {
   if (tile.limparUnmute) {
     tile.limparUnmute()
     tile.limparUnmute = null
+  }
+  if (tile.timerPlay) {
+    clearTimeout(tile.timerPlay)
+    tile.timerPlay = null
   }
   try {
     tile.video.pause()
