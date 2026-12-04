@@ -27,13 +27,13 @@ export function vagasValidas(valor) {
  * Pode vir do .env (VITE_PIX_*) ou ser escrita aqui direto.
  * Chave: CPF/CNPJ (só números), celular (+5511...), e-mail ou aleatória.
  *
- * TODO(demo): os valores abaixo são de exemplo, só para visualizar o layout.
- * Troque por chave/nome/cidade reais antes de divulgar o app.
+ * Os valores abaixo são os reais. Nome/cidade passam pelo padrão do BR Code:
+ * sem acento, maiúsculo, nome até 25 e cidade até 15 caracteres.
  */
 export const PIX = {
-  chave: (import.meta.env.VITE_PIX_CHAVE || 'apoio@telap2p.exemplo').trim(),
-  nome: (import.meta.env.VITE_PIX_NOME || 'TELA P2P').trim(),
-  cidade: (import.meta.env.VITE_PIX_CIDADE || 'SAO PAULO').trim(),
+  chave: (import.meta.env.VITE_PIX_CHAVE || '16c910d4-eec0-4cfa-a7a0-c9ce5e161cfb').trim(),
+  nome: (import.meta.env.VITE_PIX_NOME || 'Adriano G. de Resende').trim(),
+  cidade: (import.meta.env.VITE_PIX_CIDADE || 'Belo Horizonte').trim(),
   descricao: (import.meta.env.VITE_PIX_DESCRICAO || 'Apoio ao Tela P2P').trim()
 }
 

@@ -27,14 +27,20 @@ function crc16(texto) {
 
 /** Nome e cidade do recebedor: sem acento, maiúsculo, só A-Z 0-9 e espaço. */
 function textoEmv(valor, limite) {
-  return String(valor ?? '')
+  const limpo = String(valor ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
     .replace(/[^A-Z0-9 ]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, limite)
+
+  if (limpo.length <= limite) return limpo
+
+  // Corta na última palavra inteira que couber (nada de "RESE" no meio do nome).
+  const corte = limpo.slice(0, limite)
+  const ultimoEspaco = corte.lastIndexOf(' ')
+  return (ultimoEspaco > 0 ? corte.slice(0, ultimoEspaco) : corte).trim()
 }
 
 /**

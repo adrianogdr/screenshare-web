@@ -174,8 +174,8 @@ VITE_PIX_CIDADE=Sao Paulo         # até 15 caracteres
 VITE_PIX_DESCRICAO=Apoio ao Tela P2P
 ```
 
-Sem chave, o card não aparece. **Os valores atuais são de demonstração** — troque antes de
-divulgar o app.
+Sem chave, o card não aparece. Os dados atuais já estão configurados em `src/config.js`;
+para trocar (chave, nome ou cidade), edite lá ou use as variáveis acima e refaça o build.
 
 ## Diagnóstico
 
