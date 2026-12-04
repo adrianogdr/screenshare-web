@@ -81,6 +81,7 @@ export class Diagnostico {
     this.anterior = new Map()
     this.timer = null
     this.atualizando = false
+    this.atualizandoDesde = 0
     this.ultimasLinhas = []
 
     this.el = {
@@ -108,10 +109,17 @@ export class Diagnostico {
   }
 
   async atualizar() {
-    if (this.atualizando || document.hidden) return
+    if (this.atualizando) {
+      // Se um getStats nunca respondeu, destrava depois de 8s para o
+      // diagnóstico não ficar congelado para sempre.
+      if (Date.now() - this.atualizandoDesde < 8000) return
+      this.atualizando = false
+    }
+    if (document.hidden) return
     if (!this.sala?.room) return
 
     this.atualizando = true
+    this.atualizandoDesde = Date.now()
     try {
       const peers = this.sala.peers
       const nomes = this.sala.mapaNomes()
@@ -150,7 +158,12 @@ export class Diagnostico {
 
     let report
     try {
-      report = await connection.getStats()
+      report = await Promise.race([
+        connection.getStats(),
+        new Promise((_, rejeitar) =>
+          setTimeout(() => rejeitar(new Error('getStats timeout')), 3000)
+        )
+      ])
     } catch {
       return null
     }

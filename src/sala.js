@@ -240,7 +240,10 @@ export class Sala extends EventTarget {
       { replay: true }
     )
 
-    this.room.onPeerLeave(() => this.#emitirParticipantes())
+    this.room.onPeerLeave(() => {
+      this.#emitirParticipantes()
+      this.#sincronizarAlvos()
+    })
 
     this.room.onUserJoin(({ userId }) => {
       if (userId) this.chegadas.set(userId, Date.now())
@@ -277,8 +280,9 @@ export class Sala extends EventTarget {
         const ativo = Boolean(valor && valor.desde)
 
         if (!ativo && userId && this.recebidos.has(userId)) {
-          this.#emitir('stream-removido', { dono: userId })
+          const info = this.recebidos.get(userId)
           this.recebidos.delete(userId)
+          if (!info || info.mostrando) this.#emitir('stream-removido', { dono: userId })
         }
 
         if (!ativo && userId && userId !== this.self?.userId) {
@@ -331,42 +335,56 @@ export class Sala extends EventTarget {
 
   #aoReceberStream(stream, { peerId, userId, metadata }) {
     const dono = metadata?.dono || userId
-    if (!this.devoVer(dono)) return
-
     const track = stream.getVideoTracks()[0]
     if (!track) return
 
-    this.recebidos.set(dono, { stream, peerId, userId })
+    // Guarda sempre, mesmo se a pessoa não está assistindo agora: o track
+    // continua válido e pode ser reaberto sem renegociar de novo.
+    this.recebidos.set(dono, { stream, peerId, userId, metadata, mostrando: false })
 
     if (!this.tracksObservadas.has(track)) {
       this.tracksObservadas.add(track)
       track.addEventListener(
         'ended',
         () => {
+          if (this.recebidos.has(dono)) this.recebidos.delete(dono)
           this.#emitir('stream-removido', { dono })
-          this.recebidos.delete(dono)
         },
         { once: true }
       )
     }
 
+    if (this.devoVer(dono)) {
+      const info = this.recebidos.get(dono)
+      info.mostrando = true
+      this.#emitirStreamRemoto(dono, info)
+    }
+  }
+
+  #emitirStreamRemoto(dono, info) {
+    const metadata = info.metadata || {}
     const valor = this.transmissao?.get(dono)
     this.#emitir('stream-remoto', {
-      stream,
-      peerId,
-      userId,
+      stream: info.stream,
+      peerId: info.peerId,
+      userId: info.userId,
       dono,
-      nome: metadata?.nome || this.nomeDoUsuario(dono),
-      qualidade: metadata?.qualidade || valor?.qualidade || PRESET_PADRAO,
-      conteudo: metadata?.conteudo || valor?.conteudo || CONTEUDO_PADRAO
+      nome: metadata.nome || this.nomeDoUsuario(dono),
+      qualidade: metadata.qualidade || valor?.qualidade || PRESET_PADRAO,
+      conteudo: metadata.conteudo || valor?.conteudo || CONTEUDO_PADRAO
     })
   }
 
   #reavaliarRecebimento() {
-    for (const dono of [...this.recebidos.keys()]) {
-      if (!this.devoVer(dono)) {
+    for (const [dono, info] of this.recebidos) {
+      const ver = this.devoVer(dono)
+      if (!ver && info.mostrando) {
+        info.mostrando = false
         this.#emitir('stream-removido', { dono })
-        this.recebidos.delete(dono)
+      } else if (ver && !info.mostrando) {
+        // Voltou a assistir: reusa o stream que já estava aberto.
+        info.mostrando = true
+        this.#emitirStreamRemoto(dono, info)
       }
     }
   }
@@ -705,20 +723,56 @@ export class Sala extends EventTarget {
     }
 
     for (const peerId of desejados) {
-      if (this.alvos.has(peerId)) continue
-      this.alvos.add(peerId)
-      this.#enviarStreamParaPeer(peerId)
+      if (!this.alvos.has(peerId)) {
+        this.alvos.add(peerId)
+        this.#enviarStreamParaPeer(peerId)
+        continue
+      }
+      // Já tem o track: só reativa o envio, sem renegociar.
+      this.#definirEnvioAtivo(peerId, true)
     }
 
     for (const peerId of [...this.alvos]) {
       if (desejados.has(peerId)) continue
       this.alvos.delete(peerId)
+      // Pausa em vez de remover o track: remover e adicionar de novo a cada vez
+      // que a pessoa fecha e reabre o vídeo é o que travava a retomada.
+      if (this.#definirEnvioAtivo(peerId, false)) continue
       try {
         this.room.removeStream(this.streamLocal, { target: peerId })
       } catch {
         /* ignora */
       }
     }
+  }
+
+  /** Liga/desliga o envio para um peer pelo encoding, sem renegociar. */
+  #definirEnvioAtivo(peerId, ativo) {
+    const connection = this.room?.getPeers()?.[peerId]?.connection
+    if (!connection) return false
+
+    let aplicou = false
+    for (const sender of connection.getSenders()) {
+      if (sender.track?.kind !== 'video') continue
+      try {
+        const params = sender.getParameters()
+        if (!params.encodings?.length) continue
+        let mudou = false
+        for (const encoding of params.encodings) {
+          if (encoding.active !== ativo) {
+            encoding.active = ativo
+            mudou = true
+          }
+        }
+        if (mudou) {
+          sender.setParameters(params).catch(() => {})
+          aplicou = true
+        }
+      } catch (erro) {
+        console.warn('[sala] pausar/retomar envio falhou', erro)
+      }
+    }
+    return aplicou
   }
 
   #enviarStreamParaPeer(peerId, tentativa = 0) {
