@@ -15,17 +15,173 @@
      excessivamente esticado em monitores muito grandes. */
   width: min(94vw, 2800px);
   margin: 0 auto;
-  padding: 18px 24px;
+  padding: 10px 24px 12px;
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  gap: 8px;
   border-bottom: 1px solid var(--borda);
-  background: rgba(8, 11, 16, 0.65);
+  background: rgba(8, 11, 16, 0.82);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   position: sticky;
   top: 0;
   z-index: 20;
+}
+
+.sala-topo-linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 36px;
+}
+
+/* Faixa de transmissão: fica sempre visível, colada à linha principal. */
+
+.sala-barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 46px;
+  padding-top: 9px;
+  border-top: 1px solid var(--borda);
+}
+
+.sala-barra-controles {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.barra-grupo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.barra-rotulo {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--texto-3);
+  white-space: nowrap;
+}
+
+.sala-barra .presets {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+}
+
+.sala-barra .presets-conteudo {
+  margin-top: 0;
+}
+
+.sala-barra .preset {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+
+.sala-barra .preset strong {
+  font-size: 0.76rem;
+}
+
+.sala-barra .preset span {
+  font-size: 0.58rem;
+  white-space: nowrap;
+}
+
+.barra-detalhe {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.62rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barra-espaco {
+  flex: 1;
+}
+
+.btn-barra {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+  border-radius: 9px;
+}
+
+.btn-barra svg {
+  width: 15px;
+  height: 15px;
+}
+
+.btn-texto-curto {
+  display: none;
+}
+
+/* Estados da faixa: transmitindo, limite atingido e sem captura. */
+
+.sala-barra .painel-transmitindo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.sala-barra .transmitindo-status {
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
+.sala-barra .painel-transmitindo .btn {
+  height: 34px;
+  font-size: 0.78rem;
+  margin-left: auto;
+}
+
+.sala-barra .painel-ocupado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.sala-barra .painel-ocupado .ocupado-icone {
+  display: none;
+}
+
+.sala-barra .painel-ocupado p {
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.sala-barra .painel-ocupado strong {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--texto-2);
+}
+
+.sala-barra #aviso-captura {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .sala-codigo {
@@ -592,7 +748,6 @@
 
 /* --------------------------- cartões laterais --------------------------- */
 
-.card-transmitir,
 .card-transmissoes,
 .card-participantes,
 .card-convite {
@@ -737,17 +892,6 @@
   font-family: var(--mono);
   font-size: 0.64rem;
   color: var(--texto-3);
-}
-
-.transmitir-controles {
-  margin-top: 12px;
-  display: grid;
-  gap: 8px;
-}
-
-.transmitir-controles .btn {
-  height: 44px;
-  font-size: 0.84rem;
 }
 
 .dica {
@@ -1192,6 +1336,20 @@
 
 /* --------------------------- responsivo --------------------------- */
 
+@media (max-width: 1500px) {
+  /* Sem espaço para a linha de detalhe sem cortar o texto. */
+  .barra-detalhe {
+    display: none;
+  }
+}
+
+@media (max-width: 1280px) {
+  /* Faixa compacta: os sub-rótulos dos botões também saem de cena. */
+  .sala-barra .preset span {
+    display: none;
+  }
+}
+
 @media (max-width: 1180px) {
   .sala-grid {
     grid-template-columns: minmax(0, 1fr) 330px;
@@ -1199,6 +1357,14 @@
 
   .pill-suave {
     display: none;
+  }
+
+  .btn-texto-longo {
+    display: none;
+  }
+
+  .btn-texto-curto {
+    display: inline;
   }
 }
 
@@ -1220,9 +1386,21 @@
 
 @media (max-width: 760px) {
   .sala-topo {
-    padding: 12px 14px;
+    padding: 10px 14px 12px;
+    gap: 6px;
+  }
+
+  .sala-barra {
     gap: 8px;
-    flex-wrap: wrap;
+    padding-top: 8px;
+  }
+
+  .sala-barra-controles {
+    gap: 10px;
+  }
+
+  .sala-barra .preset {
+    padding: 5px 8px;
   }
 
   .sala-codigo {
@@ -1281,10 +1459,6 @@
 
   .lateral {
     grid-template-columns: 1fr;
-  }
-
-  .card-transmitir {
-    grid-row: auto;
   }
 
   .diag-cartoes {
@@ -1737,10 +1911,8 @@
   color: #ffb3b3;
 }
 
-/* Em dispositivos sem captura (ex.: celular no 4G), deixa transmitir por ultimo */
-body.sem-captura .card-transmitir {
-  order: 4;
-}
+/* Em dispositivos sem captura (ex.: celular no 4G), a faixa avisa em vez de
+   oferecer os botões de compartilhar. O aviso já é controlado pelo JS. */
 
 @media (max-width: 720px) {
   .ao-vivo-btn {

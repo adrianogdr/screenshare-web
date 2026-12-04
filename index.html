@@ -255,24 +255,110 @@
     <!-- ================================ SALA ================================ -->
     <main id="tela-sala" class="tela tela-sala" hidden>
       <header class="sala-topo">
-        <a class="marca marca-pequena" href="./" id="marca-sala" aria-label="Tela P2P">
-          <span class="marca-icone" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <rect x="3" y="4" width="18" height="12" rx="2.5" />
-              <path d="M9 20h6M12 16v4" stroke-linecap="round" />
-            </svg>
-          </span>
-          <span class="marca-nome">Tela<span>P2P</span></span>
-        </a>
+        <div class="sala-topo-linha">
+          <a class="marca marca-pequena" href="./" id="marca-sala" aria-label="Tela P2P">
+            <span class="marca-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="4" width="18" height="12" rx="2.5" />
+                <path d="M9 20h6M12 16v4" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="marca-nome">Tela<span>P2P</span></span>
+          </a>
 
-        <span class="topo-espaco"></span>
+          <span class="topo-espaco"></span>
 
-        <span class="pill" id="contador-participantes" title="Participantes na sala">1/25</span>
-        <span class="pill pill-suave" id="status-sinalizacao" title="Relays de sinalização conectados">sinalizando…</span>
+          <span class="pill" id="contador-participantes" title="Participantes na sala">1/25</span>
+          <span class="pill pill-suave" id="status-sinalizacao" title="Relays de sinalização conectados">sinalizando…</span>
 
-        <button id="btn-sair" class="btn btn-fantasma btn-pequeno" type="button">
-          Sair
-        </button>
+          <button id="btn-sair" class="btn btn-fantasma btn-pequeno" type="button">
+            Sair
+          </button>
+        </div>
+
+        <!-- Faixa de transmissão: sempre visível, colada ao cabeçalho. -->
+        <div class="sala-barra">
+          <div id="transmitir-controles" class="sala-barra-controles">
+            <div class="barra-grupo" role="group" aria-label="Qualidade da transmissão">
+              <span class="barra-rotulo">Qualidade</span>
+              <div class="presets">
+                <button id="preset-720" class="preset" type="button" data-preset="720p30">
+                  <strong>720p</strong>
+                  <span>30 fps · 3 Mbps</span>
+                </button>
+                <button id="preset-1080" class="preset" type="button" data-preset="1080p30">
+                  <strong>1080p</strong>
+                  <span>30 fps · 6 Mbps</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="barra-grupo" role="group" aria-label="Tipo de conteúdo">
+              <span class="barra-rotulo">Conteúdo</span>
+              <div class="presets presets-conteudo">
+                <button id="conteudo-texto" class="preset" type="button" data-conteudo="texto">
+                  <strong>Texto</strong>
+                  <span>nitidez</span>
+                </button>
+                <button id="conteudo-jogo" class="preset" type="button" data-conteudo="jogo">
+                  <strong>Jogo</strong>
+                  <span>fluidez</span>
+                </button>
+              </div>
+            </div>
+
+            <p id="preset-detalhe" class="preset-detalhe barra-detalhe">720p · 30 fps · até 3 Mbps por pessoa</p>
+
+            <span class="barra-espaco"></span>
+
+            <button id="btn-transmitir-tela" class="btn btn-primario btn-barra" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="12" rx="2.5" />
+                <path d="M9 20h6M12 16v4" stroke-linecap="round" />
+              </svg>
+              <span class="btn-texto-longo">Transmitir tela inteira</span>
+              <span class="btn-texto-curto">Tela inteira</span>
+            </button>
+            <button id="btn-transmitir-janela" class="btn btn-secundario btn-barra" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3 9h18" />
+              </svg>
+              <span class="btn-texto-longo">Transmitir uma janela</span>
+              <span class="btn-texto-curto">Janela</span>
+            </button>
+          </div>
+
+          <div id="painel-transmitindo" class="painel-transmitindo" hidden>
+            <div class="transmitindo-status">
+              <span class="ponto-vivo"></span>
+              <div>
+                <strong>Você está transmitindo</strong>
+                <span id="transmitindo-detalhe">720p · 30 fps</span>
+              </div>
+            </div>
+            <button id="btn-parar" class="btn btn-perigo btn-barra" type="button">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="7" y="7" width="10" height="10" rx="1.5" />
+              </svg>
+              <span class="btn-texto-longo">Parar transmissão</span>
+              <span class="btn-texto-curto">Parar</span>
+            </button>
+          </div>
+
+          <div id="painel-ocupado" class="painel-ocupado" hidden>
+            <div class="ocupado-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" stroke-linecap="round" />
+              </svg>
+            </div>
+            <strong id="ocupado-texto">Limite de transmissões atingido</strong>
+            <p>Até 5 pessoas ao mesmo tempo. Espere alguém parar.</p>
+          </div>
+
+          <p id="aviso-captura" class="dica dica-aviso" hidden></p>
+        </div>
       </header>
 
       <div class="sala-grid">
@@ -362,86 +448,6 @@
         </div>
 
         <aside class="lateral">
-          <section class="card card-transmitir">
-            <div class="card-cabecalho compacto">
-              <h2>Transmitir</h2>
-              <p>Escolha a qualidade e o que compartilhar.</p>
-            </div>
-
-            <div class="presets" role="group" aria-label="Qualidade da transmissão">
-              <button id="preset-720" class="preset" type="button" data-preset="720p30">
-                <strong>720p</strong>
-                <span>30 fps · até 4 Mbps</span>
-              </button>
-              <button id="preset-1080" class="preset" type="button" data-preset="1080p30">
-                <strong>1080p</strong>
-                <span>30 fps · até 8 Mbps</span>
-              </button>
-            </div>
-            <p id="preset-detalhe" class="preset-detalhe">720p · 30 fps · até 4 Mbps por pessoa</p>
-
-            <div class="presets presets-conteudo" role="group" aria-label="Tipo de conteúdo">
-              <button id="conteudo-texto" class="preset" type="button" data-conteudo="texto">
-                <strong>Texto</strong>
-                <span>janelas, código, slides</span>
-              </button>
-              <button id="conteudo-jogo" class="preset" type="button" data-conteudo="jogo">
-                <strong>Jogo</strong>
-                <span>movimento rápido</span>
-              </button>
-            </div>
-            <p id="conteudo-detalhe" class="preset-detalhe">Texto · prioriza nitidez de texto e bordas</p>
-
-            <div id="transmitir-controles" class="transmitir-controles">
-              <button id="btn-transmitir-tela" class="btn btn-primario btn-largo" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="12" rx="2.5" />
-                  <path d="M9 20h6M12 16v4" stroke-linecap="round" />
-                </svg>
-                Transmitir tela inteira
-              </button>
-              <button id="btn-transmitir-janela" class="btn btn-secundario btn-largo" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2" />
-                  <path d="M3 9h18" />
-                </svg>
-                Transmitir uma janela
-              </button>
-              <p id="transmitir-dica" class="dica">
-                O navegador vai pedir para escolher o monitor ou a janela. O fps fica travado em 30.
-              </p>
-            </div>
-
-            <div id="painel-transmitindo" class="painel-transmitindo" hidden>
-              <div class="transmitindo-status">
-                <span class="ponto-vivo"></span>
-                <div>
-                  <strong>Você está transmitindo</strong>
-                  <span id="transmitindo-detalhe">720p · 30 fps</span>
-                </div>
-              </div>
-              <button id="btn-parar" class="btn btn-perigo btn-largo" type="button">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="7" y="7" width="10" height="10" rx="1.5" />
-                </svg>
-                Parar transmissão
-              </button>
-            </div>
-
-            <div id="painel-ocupado" class="painel-ocupado" hidden>
-              <div class="ocupado-icone" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" stroke-linecap="round" />
-                </svg>
-              </div>
-              <strong id="ocupado-texto">Limite de transmissões atingido</strong>
-              <p>Até 5 pessoas ao mesmo tempo. Espere alguém parar.</p>
-            </div>
-
-            <p id="aviso-captura" class="dica dica-aviso" hidden></p>
-          </section>
-
           <section class="card card-participantes">
             <div class="card-cabecalho compacto linha">
               <div>
