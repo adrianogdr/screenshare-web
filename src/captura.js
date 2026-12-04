@@ -97,7 +97,23 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
     throw erro
   }
 
-  const stream = await navigator.mediaDevices.getDisplayMedia({
+  const comTeto = {
+    video: {
+      frameRate: { ideal: 30, max: 30 },
+      // `max` garante que a captura não passe do preset escolhido. Sem isso,
+      // uma tela 2560×1080 em 1080p seria enviada com 2560 de largura pelo
+      // bitrate de 1080p, e ficaria borrada.
+      width: { ideal: preset.largura, max: preset.largura },
+      height: { ideal: preset.altura, max: preset.altura },
+      displaySurface: superficie
+    },
+    audio: false,
+    selfBrowserSurface: 'exclude',
+    surfaceSwitching: 'include',
+    systemAudio: 'exclude'
+  }
+
+  const semTeto = {
     video: {
       frameRate: { ideal: 30, max: 30 },
       width: { ideal: preset.largura },
@@ -108,7 +124,19 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
     selfBrowserSurface: 'exclude',
     surfaceSwitching: 'include',
     systemAudio: 'exclude'
-  })
+  }
+
+  let stream
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia(comTeto)
+  } catch (erro) {
+    // Navegador que não aceita o teto de resolução: tenta sem ele.
+    if (erro?.name === 'OverconstrainedError' || erro?.name === 'TypeError') {
+      stream = await navigator.mediaDevices.getDisplayMedia(semTeto)
+    } else {
+      throw erro
+    }
+  }
 
   const track = stream.getVideoTracks()[0]
   if (!track) {
@@ -123,8 +151,8 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
   try {
     await track.applyConstraints({
       frameRate: { ideal: 30, max: 30 },
-      width: { ideal: preset.largura },
-      height: { ideal: preset.altura }
+      width: { ideal: preset.largura, max: preset.largura },
+      height: { ideal: preset.altura, max: preset.altura }
     })
   } catch (erro) {
     console.warn('[captura] applyConstraints falhou', erro)

@@ -532,7 +532,11 @@ function ligarEventosSala(nova) {
       const settings = track?.getSettings?.()
       const preset = PRESETS[presetId]
       if (settings?.width && settings?.height && preset) {
-        if (settings.width < preset.largura || settings.height < preset.altura) {
+        // Só avisa quando a fonte é realmente menor que o preset. Uma tela
+        // ultrawide limitada a 1080p vira 1920×810 e isso é esperado.
+        const menorLargura = settings.width < preset.largura * 0.9
+        const menorAltura = settings.height < preset.altura * 0.9
+        if (menorLargura && menorAltura) {
           toast(
             `⚠ Resolução capturada (${settings.width}×${settings.height}) abaixo do ${preset.rotulo} (${preset.largura}×${preset.altura}). ` +
             'Compartilhe a tela inteira ou uma janela maior.',
@@ -1277,13 +1281,17 @@ function atualizarStatsPalco(resumo) {
     else partes.push(`${resumo.conexoes} conex${resumo.conexoes > 1 ? 'ões' : 'ão'}`)
   }
 
-  if (resumo.reduzido) partes.push('recebendo reduzido')
+  if (resumo.reduzido) {
+    partes.push(resumo.direcao === 'envio' ? 'enviando reduzido' : 'recebendo reduzido')
+  }
 
   els.palcoStats.textContent = partes.length ? partes.join(' · ') : 'Sem vídeo'
   els.palcoStats.classList.toggle('perda', (resumo.perda ?? 0) >= 5)
   els.palcoStats.classList.toggle('banda-baixa', resumo.limitacao === 'bandwidth' || Boolean(resumo.reduzido))
   els.palcoStats.title = resumo.reduzido
-    ? 'O transmissor está enviando em resolução menor: o upload dele está limitado. Peça 720p ou menos viewers.'
+    ? resumo.direcao === 'envio'
+      ? `O encoder está enviando ${resumo.resolucao} em vez de ${resumo.captura || 'capturar a resolução do preset'}.`
+      : 'O transmissor está enviando em resolução menor: o upload dele está limitado. Peça 720p ou menos viewers.'
     : resumo.rota === 'TURN (relay)'
       ? 'Conexão via relay TURN: a banda é menor que numa conexão direta.'
       : ''

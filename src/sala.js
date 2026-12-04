@@ -728,7 +728,6 @@ export class Sala extends EventTarget {
       .then(() => {
         this.#aplicarLimitePeer(peerId)
         this.#agendar(() => this.#vigiarResolucaoEnviada(peerId), 10_000)
-        this.#agendar(() => this.#vigiarResolucaoEnviada(peerId), 30_000)
       })
       .catch((erro) => {
         console.warn('[sala] addStream para peer falhou', erro)
@@ -761,11 +760,22 @@ export class Sala extends EventTarget {
    * acontecer, reaplica os parâmetros (scaleResolutionDownBy = 1).
    */
   #vigiarResolucaoEnviada(peerId) {
-    const larguraAlvo = Number(settingsDoTrack(this.streamLocal?.getVideoTracks()[0])?.width) || 0
-    if (!larguraAlvo) return
+    if (!this.streamLocal || this.saindo) return
 
+    const larguraAlvo = Number(settingsDoTrack(this.streamLocal.getVideoTracks()[0])?.width) || 0
     const connection = this.room?.getPeers()?.[peerId]?.connection
-    if (!connection) return
+
+    // Continua conferindo a cada 15s enquanto essa pessoa estiver recebendo.
+    const continuar = () => {
+      if (!this.saindo && this.streamLocal && this.alvos.has(peerId)) {
+        this.#agendar(() => this.#vigiarResolucaoEnviada(peerId), 15_000)
+      }
+    }
+
+    if (!larguraAlvo || !connection) {
+      continuar()
+      return
+    }
 
     connection
       .getStats()
@@ -776,12 +786,13 @@ export class Sala extends EventTarget {
             largura = Math.max(largura, stat.frameWidth)
           }
         })
-        if (largura && largura < larguraAlvo * 0.6) {
+        if (largura && largura < larguraAlvo * 0.85) {
           console.warn(`[sala] encoder reduziu ${larguraAlvo}→${largura}; reaplicando limites`)
           this.#aplicarLimitePeer(peerId)
         }
       })
       .catch(() => {})
+      .finally(continuar)
   }
 
   /* -------------------------------- sair ---------------------------------- */

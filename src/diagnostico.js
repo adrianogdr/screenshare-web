@@ -230,9 +230,20 @@ export class Diagnostico {
       linha.codec = nomeCodec(outbound, porId)
       linha.encoder = outbound.encoderImplementation || null
 
+      // Resolução REAL que sai do encoder (pode ser menor que a capturada se o
+      // navegador reduzir sozinho).
+      if (outbound.frameWidth && outbound.frameHeight) {
+        linha.resolucao = `${outbound.frameWidth}×${outbound.frameHeight}`
+      }
+
       const settings = settingsDoTrack(this.sala.streamLocal?.getVideoTracks()[0])
-      if (settings?.width && settings?.height) {
-        linha.resolucao = `${settings.width}×${settings.height}`
+      linha.captura =
+        settings?.width && settings?.height ? `${settings.width}×${settings.height}` : null
+      if ((!linha.resolucao || linha.resolucao === '—') && linha.captura) {
+        linha.resolucao = linha.captura
+      }
+      if (linha.captura && linha.resolucao !== linha.captura) {
+        linha.reduzido = true
       }
 
       if (remoteInbound) {
@@ -291,14 +302,15 @@ export class Diagnostico {
 
       return {
         direcao: 'envio',
-        resolucao: settings?.width && settings?.height ? `${settings.width}×${settings.height}` : envios[0]?.resolucao ?? '—',
+        resolucao: envios[0]?.resolucao ?? (settings?.width && settings?.height ? `${settings.width}×${settings.height}` : '—'),
+        captura: settings?.width && settings?.height ? `${settings.width}×${settings.height}` : null,
         fps: envios[0]?.fps ?? settings?.frameRate ?? null,
         bitrate: envios.reduce((soma, linha) => soma + (linha.bitrate ?? 0), 0),
         perda: envios.length ? Math.max(...envios.map((linha) => linha.perda ?? 0)) : null,
         conexoes: envios.length,
         limitacao: limitacaoPrincipal,
         rota: envios[0]?.rota ?? null,
-        reduzido: false
+        reduzido: Boolean(envios[0]?.reduzido)
       }
     }
 
@@ -360,7 +372,11 @@ export class Diagnostico {
       tr.append(nome)
 
       tr.append(this.#celula(linha.direcao === 'envio' ? 'Envio' : linha.direcao === 'recebimento' ? 'Recebimento' : '—'))
-      tr.append(this.#celula(linha.resolucao))
+      const resolucao = this.#celula(linha.resolucao, linha.reduzido ? 'diag-medio' : '')
+      if (linha.captura && linha.captura !== linha.resolucao) {
+        resolucao.title = `Encoder reduzindo: captura ${linha.captura} → envio ${linha.resolucao}`
+      }
+      tr.append(resolucao)
       tr.append(this.#celula(linha.fps != null ? `${Math.round(linha.fps)}` : '—'))
       tr.append(this.#celula(formatarBitrate(linha.bitrate)))
 
