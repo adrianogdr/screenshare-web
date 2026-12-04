@@ -13,6 +13,10 @@ export const CHAVE_PRESET = 'tela-p2p:preset'
 export const CHAVE_AUTO = 'tela-p2p:auto'
 export const CHAVE_CONTEUDO = 'tela-p2p:conteudo'
 export const CHAVE_VAGAS = 'tela-p2p:vagas'
+export const CHAVE_TERMOS = 'tela-p2p:termos'
+// Muda a data quando o texto dos termos mudar: quem já aceitou é perguntado
+// de novo.
+export const VERSAO_TERMOS = '2026-12-04'
 export const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL || '').trim().replace(/\/+$/, '')
 
 /** Normaliza o limite de pessoas da sala (incluindo o dono). */
