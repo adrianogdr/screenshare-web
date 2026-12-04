@@ -25,7 +25,6 @@ export const PRESET_PADRAO = '720p30'
 /**
  * Como o encoder deve tratar o conteúdo. "detail" preserva texto e bordas;
  * "motion" prioriza fluidez e deixa o encoder borrar em movimento.
- * O fator converte pixels por segundo em bitrate.
  */
 export const CONTEUDOS = {
   texto: {
@@ -33,8 +32,7 @@ export const CONTEUDOS = {
     rotulo: 'Texto',
     detalhe: 'prioriza nitidez de texto e bordas',
     hint: 'detail',
-    degradacao: 'maintain-resolution',
-    fator: 0.13
+    degradacao: 'maintain-resolution'
   },
   jogo: {
     id: 'jogo',
@@ -44,8 +42,7 @@ export const CONTEUDOS = {
     // Mantém a RESOLUÇÃO mesmo com banda apertada. Com "maintain-framerate" o
     // Chrome reduz a imagem em degraus (1920→960→480→320×180) para segurar os
     // 30 fps, e essa redução fica "grudada" mesmo quando a banda volta.
-    degradacao: 'maintain-resolution',
-    fator: 0.1
+    degradacao: 'maintain-resolution'
   }
 }
 
