@@ -20,9 +20,11 @@ import {
   CODIGO_TAMANHO,
   MAX_PARTICIPANTES,
   MIN_PARTICIPANTES,
+  PIX,
   PUBLIC_URL,
   VAGAS_PADRAO
 } from './config.js'
+import { montarPayloadPix, svgQrPix } from './pix.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -43,6 +45,23 @@ const els = {
   entradaTitulo: $('entrada-titulo'),
   entradaDescricao: $('entrada-descricao'),
   entradaStatus: $('entrada-status'),
+
+  btnApoiar: $('btn-apoiar'),
+  apoioEntrada: $('apoio'),
+  cardApoio: $('card-apoio'),
+  pixQrEntrada: $('pix-qr-entrada'),
+  pixQrSala: $('pix-qr-sala'),
+  pixQrGrande: $('pix-qr-grande'),
+  pixCodigoEntrada: $('pix-codigo-entrada'),
+  pixCodigoModal: $('pix-codigo-modal'),
+  btnCopiarPixEntrada: $('btn-copiar-pix-entrada'),
+  btnCopiarPixSala: $('btn-copiar-pix-sala'),
+  btnCopiarPixModal: $('btn-copiar-pix-modal'),
+  btnAmpliarPix: $('btn-ampliar-pix'),
+  btnAmpliarPixSala: $('btn-ampliar-pix-sala'),
+  modalPix: $('modal-pix'),
+  btnFecharPix: $('btn-fechar-pix'),
+  btnFecharPix2: $('btn-fechar-pix-2'),
 
   marcaSala: $('marca-sala'),
   contadorParticipantes: $('contador-participantes'),
@@ -1680,9 +1699,64 @@ async function compartilharSala() {
   )
 }
 
+/* ============================== apoio via pix ============================== */
+
+let pixPayload = ''
+
+function abrirModalPix() {
+  if (!pixPayload || !els.modalPix) return
+  els.modalPix.hidden = false
+  document.body.classList.add('modal-aberto')
+  setTimeout(() => els.btnFecharPix2?.focus(), 0)
+}
+
+function fecharModalPix() {
+  if (!els.modalPix || els.modalPix.hidden) return
+  els.modalPix.hidden = true
+  document.body.classList.remove('modal-aberto')
+}
+
+/** Monta o BR Code uma única vez e distribui QR/código nos pontos de apoio. */
+function configurarApoioPix() {
+  if (!PIX.chave) return
+
+  try {
+    pixPayload = montarPayloadPix(PIX)
+  } catch (erro) {
+    console.warn('Apoio via Pix desativado:', erro)
+    return
+  }
+
+  const svg = svgQrPix(pixPayload)
+  for (const alvo of [els.pixQrEntrada, els.pixQrSala, els.pixQrGrande]) {
+    if (alvo) alvo.innerHTML = svg
+  }
+  if (els.pixCodigoEntrada) els.pixCodigoEntrada.value = pixPayload
+  if (els.pixCodigoModal) els.pixCodigoModal.value = pixPayload
+  for (const bloco of [els.btnApoiar, els.apoioEntrada, els.cardApoio]) {
+    if (bloco) bloco.hidden = false
+  }
+
+  const copiarPix = () => copiar(pixPayload, 'Código Pix copiado.')
+  els.btnCopiarPixEntrada?.addEventListener('click', copiarPix)
+  els.btnCopiarPixSala?.addEventListener('click', copiarPix)
+  els.btnCopiarPixModal?.addEventListener('click', copiarPix)
+
+  els.btnApoiar?.addEventListener('click', abrirModalPix)
+  els.btnAmpliarPix?.addEventListener('click', abrirModalPix)
+  els.btnAmpliarPixSala?.addEventListener('click', abrirModalPix)
+  els.btnFecharPix?.addEventListener('click', fecharModalPix)
+  els.btnFecharPix2?.addEventListener('click', fecharModalPix)
+  els.modalPix?.addEventListener('click', (evento) => {
+    if (evento.target === els.modalPix) fecharModalPix()
+  })
+}
+
 /* ============================== eventos ============================== */
 
 function configurarEventos() {
+  configurarApoioPix()
+
   els.btnCriar.addEventListener('click', criarSala)
   els.btnEntrarCodigo.addEventListener('click', () => entrarComCodigo())
   els.btnEntrarConvite.addEventListener('click', () => entrarComCodigo(codigoConvite))
@@ -1771,7 +1845,13 @@ function configurarEventos() {
   })
 
   document.addEventListener('keydown', (evento) => {
-    if (evento.key === 'Escape' && !els.modalSalaCheia.hidden) {
+    if (evento.key !== 'Escape') return
+    if (els.modalPix && !els.modalPix.hidden) {
+      evento.preventDefault()
+      fecharModalPix()
+      return
+    }
+    if (!els.modalSalaCheia.hidden) {
       evento.preventDefault()
       if (modalAcao === 'ok') fecharModalSalaCheia()
       else voltarDaSalaCheia()

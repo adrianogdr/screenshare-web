@@ -22,6 +22,21 @@ export function vagasValidas(valor) {
   return Math.min(MAX_PARTICIPANTES, Math.max(MIN_PARTICIPANTES, numero))
 }
 
+/**
+ * Apoio via Pix (opcional). Chave vazia = o card de apoio não aparece.
+ * Pode vir do .env (VITE_PIX_*) ou ser escrita aqui direto.
+ * Chave: CPF/CNPJ (só números), celular (+5511...), e-mail ou aleatória.
+ *
+ * TODO(demo): os valores abaixo são de exemplo, só para visualizar o layout.
+ * Troque por chave/nome/cidade reais antes de divulgar o app.
+ */
+export const PIX = {
+  chave: (import.meta.env.VITE_PIX_CHAVE || 'apoio@telap2p.exemplo').trim(),
+  nome: (import.meta.env.VITE_PIX_NOME || 'TELA P2P').trim(),
+  cidade: (import.meta.env.VITE_PIX_CIDADE || 'SAO PAULO').trim(),
+  descricao: (import.meta.env.VITE_PIX_DESCRICAO || 'Apoio ao Tela P2P').trim()
+}
+
 const turnUrls = (import.meta.env.VITE_TURN_URLS || '')
   .split(',')
   .map((url) => url.trim())

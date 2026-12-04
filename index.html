@@ -40,6 +40,15 @@
         <span class="topo-espaco"></span>
         <a class="topo-link" href="#como-funciona">Como funciona</a>
         <a class="topo-link" href="#limites">Limites</a>
+        <button id="btn-apoiar" class="topo-link topo-apoio" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.2" />
+            <rect x="14" y="3" width="7" height="7" rx="1.2" />
+            <rect x="3" y="14" width="7" height="7" rx="1.2" />
+            <path d="M14 14h3v3h-3zM19 19h2v2h-2zM14 20h2M20 14h1" stroke-linecap="round" />
+          </svg>
+          Apoiar
+        </button>
       </header>
 
       <section class="hero">
@@ -183,6 +192,37 @@
             Qualquer pessoa com o link pode entrar, até o limite que você definir (máximo de 25).
             O código é a única proteção: não compartilhe fora do grupo.
           </p>
+        </div>
+      </section>
+
+      <!-- ============================== APOIO (PIX) ========================== -->
+      <section id="apoio" class="secao secao-apoio" hidden>
+        <div class="apoio-caixa">
+          <button id="btn-ampliar-pix" class="apoio-qr" type="button" aria-label="Ampliar QR Code Pix">
+            <span id="pix-qr-entrada" class="apoio-qr-svg"></span>
+            <span class="apoio-qr-dica">ampliar</span>
+          </button>
+
+          <div class="apoio-texto">
+            <span class="apoio-selo">apoio voluntário</span>
+            <h2>O Tela P2P é grátis. Se quiser, ajude a manter.</h2>
+            <p>
+              Sem anúncio, sem assinatura e sem conta. Se o app te ajudou, um Pix de qualquer valor
+              ajuda a manter o domínio e o projeto de pé.
+            </p>
+            <div class="linha-pix">
+              <input
+                id="pix-codigo-entrada"
+                type="text"
+                readonly
+                spellcheck="false"
+                aria-label="Código Pix copia e cola"
+              />
+              <button id="btn-copiar-pix-entrada" class="btn btn-secundario" type="button">
+                Copiar
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -497,6 +537,32 @@
             </button>
             <p id="aviso-link-local" class="dica dica-aviso" hidden></p>
           </section>
+
+          <section id="card-apoio" class="card card-apoio" hidden>
+            <div class="card-cabecalho compacto linha">
+              <div>
+                <h2>Apoie via Pix</h2>
+                <p>Voluntário, sem anúncio.</p>
+              </div>
+              <span class="apoio-selo">grátis</span>
+            </div>
+            <div class="apoio-corpo">
+              <button
+                id="btn-ampliar-pix-sala"
+                class="apoio-qr apoio-qr-mini"
+                type="button"
+                aria-label="Ampliar QR Code Pix"
+              >
+                <span id="pix-qr-sala" class="apoio-qr-svg"></span>
+              </button>
+              <p class="apoio-nota">
+                Curtiu? Escaneie o QR com o app do banco ou copie o código.
+              </p>
+            </div>
+            <button id="btn-copiar-pix-sala" class="btn btn-secundario btn-largo" type="button">
+              Copiar código Pix
+            </button>
+          </section>
         </aside>
       </div>
     </main>
@@ -518,6 +584,39 @@
         <button id="btn-voltar-cheia" class="btn btn-primario btn-largo" type="button">
           Voltar ao início
         </button>
+      </div>
+    </div>
+
+    <!-- ============================== MODAL PIX ============================= -->
+    <div id="modal-pix" class="modal" hidden>
+      <div
+        class="modal-caixa modal-pix-caixa"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-pix-titulo"
+      >
+        <button id="btn-fechar-pix" class="modal-fechar" type="button" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+          </svg>
+        </button>
+        <span class="apoio-selo">apoio voluntário</span>
+        <h2 id="modal-pix-titulo">Apoie o Tela P2P via Pix</h2>
+        <div class="apoio-qr-svg apoio-qr-grande">
+          <span id="pix-qr-grande"></span>
+        </div>
+        <p class="apoio-nota">Escaneie com o app do seu banco ou copie o código abaixo.</p>
+        <div class="linha-pix">
+          <input
+            id="pix-codigo-modal"
+            type="text"
+            readonly
+            spellcheck="false"
+            aria-label="Código Pix copia e cola"
+          />
+          <button id="btn-copiar-pix-modal" class="btn btn-secundario" type="button">Copiar</button>
+        </div>
+        <button id="btn-fechar-pix-2" class="btn btn-primario btn-largo" type="button">Fechar</button>
       </div>
     </div>
 

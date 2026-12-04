@@ -158,6 +158,25 @@ As variáveis `VITE_*` ficam **públicas no bundle**. Use credenciais efêmeras/
 produção, nunca uma credencial permanente com acesso amplo. Se o TURN também falhar, o
 aviso na tela indica isso.
 
+## Apoio via Pix (opcional)
+
+O card “Apoie via Pix” (tela de entrada e lateral da sala) é gerado no próprio navegador:
+o BR Code estático é montado em `src/pix.js` e o QR vira um SVG local. Nada é enviado para
+servidor nenhum.
+
+Os dados ficam em `src/config.js` (ou em variáveis de ambiente):
+
+```bash
+# .env.local
+VITE_PIX_CHAVE=11987654321        # CPF/CNPJ só números, celular +5511..., e-mail ou aleatória
+VITE_PIX_NOME=Seu Nome            # até 25 caracteres
+VITE_PIX_CIDADE=Sao Paulo         # até 15 caracteres
+VITE_PIX_DESCRICAO=Apoio ao Tela P2P
+```
+
+Sem chave, o card não aparece. **Os valores atuais são de demonstração** — troque antes de
+divulgar o app.
+
 ## Diagnóstico
 
 Abra “Diagnóstico da conexão” na sala. Ele mostra, por peer:
