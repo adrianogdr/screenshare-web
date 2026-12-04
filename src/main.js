@@ -47,6 +47,7 @@ const els = {
   entradaStatus: $('entrada-status'),
 
   btnApoiar: $('btn-apoiar'),
+  entradaArea: $('entrada-area'),
   apoioEntrada: $('apoio'),
   cardApoio: $('card-apoio'),
   pixQrEntrada: $('pix-qr-entrada'),
@@ -1736,6 +1737,7 @@ function configurarApoioPix() {
   for (const bloco of [els.btnApoiar, els.apoioEntrada, els.cardApoio]) {
     if (bloco) bloco.hidden = false
   }
+  els.entradaArea?.classList.add('com-apoio')
 
   const copiarPix = () => copiar(pixPayload, 'Código Pix copiado.')
   els.btnCopiarPixEntrada?.addEventListener('click', copiarPix)

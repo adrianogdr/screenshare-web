@@ -510,6 +510,16 @@ svg {
   width: min(680px, 100%);
   margin: 22px auto 0;
   padding: 0 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+/* Com o apoio configurado, o card do Pix entra à esquerda do card de entrada. */
+.entrada-area.com-apoio {
+  width: min(1080px, 100%);
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
 }
 
 .card {
@@ -827,19 +837,39 @@ input[type="text"]:focus {
   color: var(--acento);
 }
 
-.secao-apoio {
-  padding-top: 60px;
+.card-apoio-entrada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 22px;
+  text-align: center;
+  animation: subir 0.6s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.apoio-caixa {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  padding: 26px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  background: linear-gradient(180deg, rgba(21, 29, 41, 0.86), rgba(13, 19, 28, 0.86));
-  box-shadow: var(--sombra), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+.card-apoio-entrada .apoio-qr-svg {
+  width: 148px;
+  height: 148px;
+  padding: 10px;
+}
+
+.card-apoio-entrada h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.card-apoio-entrada p {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.card-apoio-entrada .linha-pix {
+  width: 100%;
+  margin-top: 2px;
 }
 
 .apoio-qr {
@@ -885,10 +915,6 @@ input[type="text"]:focus {
   color: var(--texto-3);
 }
 
-.apoio-texto {
-  min-width: 0;
-}
-
 .apoio-selo {
   display: inline-flex;
   align-items: center;
@@ -901,20 +927,6 @@ input[type="text"]:focus {
   font-weight: 650;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-}
-
-.apoio-texto h2 {
-  margin: 10px 0 8px;
-  font-size: 1.28rem;
-  letter-spacing: -0.025em;
-}
-
-.apoio-texto p {
-  margin: 0 0 16px;
-  max-width: 62ch;
-  color: var(--texto-2);
-  font-size: 0.9rem;
-  line-height: 1.55;
 }
 
 .linha-pix {
@@ -1097,6 +1109,16 @@ input[type="text"]:focus {
     margin: 0 auto;
   }
 
+  /* Em telas estreitas o formulário vem primeiro e o apoio vai embaixo. */
+  .entrada-area.com-apoio {
+    width: min(680px, 100%);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entrada-area.com-apoio .card-entrada {
+    order: -1;
+  }
+
   .passos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 28px;
@@ -1133,23 +1155,13 @@ input[type="text"]:focus {
     padding: 20px;
   }
 
-  .apoio-caixa {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
-    padding: 20px;
+  .card-apoio-entrada {
+    padding: 20px 18px;
   }
 
-  .apoio-qr {
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .apoio-qr-svg {
-    width: 116px;
-    height: 116px;
-    padding: 8px;
+  .card-apoio-entrada .apoio-qr-svg {
+    width: 132px;
+    height: 132px;
   }
 
   .linha-pix {

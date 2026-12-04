@@ -106,7 +106,33 @@
         </div>
       </section>
 
-      <section class="entrada-area">
+      <section id="entrada-area" class="entrada-area">
+        <aside id="apoio" class="card card-apoio-entrada" hidden>
+          <button id="btn-ampliar-pix" class="apoio-qr" type="button" aria-label="Ampliar QR Code Pix">
+            <span id="pix-qr-entrada" class="apoio-qr-svg"></span>
+            <span class="apoio-qr-dica">ampliar</span>
+          </button>
+
+          <span class="apoio-selo">apoio voluntário</span>
+          <h2>O Tela P2P é grátis. Se quiser, ajude a manter.</h2>
+          <p>
+            Sem anúncio, sem assinatura e sem conta. Se o app te ajudou, um Pix de qualquer valor
+            ajuda a manter o domínio e o projeto de pé.
+          </p>
+          <div class="linha-pix">
+            <input
+              id="pix-codigo-entrada"
+              type="text"
+              readonly
+              spellcheck="false"
+              aria-label="Código Pix copia e cola"
+            />
+            <button id="btn-copiar-pix-entrada" class="btn btn-secundario" type="button">
+              Copiar
+            </button>
+          </div>
+        </aside>
+
         <div id="card-entrada" class="card card-entrada">
           <div class="card-cabecalho">
             <h2 id="entrada-titulo">Entrar em uma sala</h2>
@@ -192,37 +218,6 @@
             Qualquer pessoa com o link pode entrar, até o limite que você definir (máximo de 25).
             O código é a única proteção: não compartilhe fora do grupo.
           </p>
-        </div>
-      </section>
-
-      <!-- ============================== APOIO (PIX) ========================== -->
-      <section id="apoio" class="secao secao-apoio" hidden>
-        <div class="apoio-caixa">
-          <button id="btn-ampliar-pix" class="apoio-qr" type="button" aria-label="Ampliar QR Code Pix">
-            <span id="pix-qr-entrada" class="apoio-qr-svg"></span>
-            <span class="apoio-qr-dica">ampliar</span>
-          </button>
-
-          <div class="apoio-texto">
-            <span class="apoio-selo">apoio voluntário</span>
-            <h2>O Tela P2P é grátis. Se quiser, ajude a manter.</h2>
-            <p>
-              Sem anúncio, sem assinatura e sem conta. Se o app te ajudou, um Pix de qualquer valor
-              ajuda a manter o domínio e o projeto de pé.
-            </p>
-            <div class="linha-pix">
-              <input
-                id="pix-codigo-entrada"
-                type="text"
-                readonly
-                spellcheck="false"
-                aria-label="Código Pix copia e cola"
-              />
-              <button id="btn-copiar-pix-entrada" class="btn btn-secundario" type="button">
-                Copiar
-              </button>
-            </div>
-          </div>
         </div>
       </section>
 
