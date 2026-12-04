@@ -35,7 +35,7 @@ export const MAX_TRANSMISSORES = 5
  *
  * Eventos: participantes, transmissores, captura-iniciada, captura-encerrada,
  * stream-remoto, stream-removido, sala-cheia, falha-conexao, relay-falhou,
- * erro, saiu.
+ * transmissao-encerrada-pelo-dono, erro, saiu.
  */
 export class Sala extends EventTarget {
   constructor({ codigo, nome, auto = false, souCriador = false, chaveDono = '', limite = VAGAS_PADRAO }) {
@@ -306,7 +306,16 @@ export class Sala extends EventTarget {
       if (this.dono !== contexto.peerId && this.dono !== contexto.userId) return
 
       if (dados.tipo === 'parar') {
-        if (dados.alvo !== this.self?.userId) return
+        const souAlvo = dados.alvo === this.self?.userId
+        // Avisa todo mundo (inclusive quem foi alvo): o vídeo sumiu porque o
+        // dono encerrou, não porque caiu a conexão.
+        this.#emitir('transmissao-encerrada-pelo-dono', {
+          alvo: dados.alvo,
+          souAlvo,
+          nomeAlvo: souAlvo ? this.nome : this.nomeDoUsuario(dados.alvo),
+          nomeDono: this.nomeDoUsuario(this.dono)
+        })
+        if (!souAlvo) return
         this.pararTransmissao().catch((erro) => {
           console.warn('[sala] parar por comando do dono falhou', erro)
         })

@@ -557,6 +557,16 @@ function ligarEventosSala(nova) {
     sincronizarGaleria()
   })
 
+  nova.addEventListener('transmissao-encerrada-pelo-dono', (evento) => {
+    if (!ativa()) return
+    const { souAlvo, nomeAlvo, nomeDono } = evento.detail || {}
+    if (souAlvo) {
+      toast(`O dono da sala (${nomeDono}) encerrou a sua transmissão.`, 'aviso', 6000)
+    } else if (nomeAlvo) {
+      toast(`O dono da sala (${nomeDono}) encerrou a transmissão de ${nomeAlvo}.`, 'aviso', 5000)
+    }
+  })
+
   nova.addEventListener('stream-remoto', (evento) => {
     if (!ativa()) return
     const { dono, stream, nome, qualidade, conteudo } = evento.detail
@@ -811,7 +821,9 @@ function renderParticipantes(lista, total, max) {
         btnParar.textContent = transmissor.souEu ? 'Parar' : 'Encerrar'
         btnParar.addEventListener('click', () => {
           if (transmissor.souEu) return pararTransmissao()
-          return sala?.encerrarTransmissaoDe(transmissor.userId)
+          sala?.encerrarTransmissaoDe(transmissor.userId)
+          toast(`Você encerrou a transmissão de ${transmissor.nome}.`, 'sucesso')
+          return undefined
         })
         acoes.append(btnParar)
       }
