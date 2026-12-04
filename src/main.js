@@ -17,14 +17,22 @@ import {
   CHAVE_CONTEUDO,
   CHAVE_NOME,
   CHAVE_PRESET,
+  CHAVE_TERMOS,
   CODIGO_TAMANHO,
   MAX_PARTICIPANTES,
   MIN_PARTICIPANTES,
   PIX,
   PUBLIC_URL,
-  VAGAS_PADRAO
+  VAGAS_PADRAO,
+  VERSAO_TERMOS
 } from './config.js'
 import { montarPayloadPix, svgQrPix } from './pix.js'
+import {
+  TERMOS_USO,
+  POLITICA_PRIVACIDADE,
+  ACEITE_TEXTO,
+  AVISO_IP_TEXTO
+} from './termos.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -114,6 +122,25 @@ const els = {
   modalTitulo: $('modal-titulo'),
   modalTexto: $('modal-texto'),
 
+  modalTermos: $('modal-termos'),
+  termosCorpo: $('termos-corpo'),
+  termosAceite: $('termos-aceite'),
+  termosErro: $('termos-erro'),
+  chkTermos: $('chk-termos'),
+  btnAceitarTermos: $('btn-aceitar-termos'),
+  btnFecharTermos: $('btn-fechar-termos'),
+  btnFecharTermos2: $('btn-fechar-termos-2'),
+  linkTermosEntrada: $('link-termos-entrada'),
+  linkPrivacidadeEntrada: $('link-privacidade-entrada'),
+  linkTermosRodape: $('link-termos-rodape'),
+  linkPrivacidadeRodape: $('link-privacidade-rodape'),
+
+  // Modal de aviso de IP
+  modalIp: $('modal-ip'),
+  modalIpCorpo: $('modal-ip-corpo'),
+  btnEntendiIp: $('btn-entendi-ip'),
+  btnFecharIp: $('btn-fechar-ip'),
+
   toasts: $('toasts')
 }
 
@@ -136,6 +163,10 @@ const avisosMostrados = new Set()
 // O que o botão do modal faz: 'sair' = sai da sala; 'ok' = só fecha (o vídeo
 // foi encerrado, mas a pessoa continua na sala).
 let modalAcao = 'sair'
+
+// Termos de uso: aceite obrigatório antes de criar/entrar numa sala.
+let termosObrigatorio = false
+let acaoPendenteTermos = null
 
 const podeTransmitir = Boolean(
   window.isSecureContext && navigator.mediaDevices?.getDisplayMedia
@@ -290,21 +321,21 @@ function ehHostLocal(hostname = location.hostname) {
   return false
 }
 
-function linkDaSala(codigo, chaveDono = '') {
+function linkDaSala(codigo) {
   const base = urlBasePublica || location.href
   const url = new URL(base)
   url.search = ''
   url.hash = ''
   url.searchParams.set('sala', codigo)
-  if (chaveDono) url.searchParams.set('dono', chaveDono)
+  // Nada de chave de dono no link: quem recebe o convite não deve poder
+  // reivindicar a sala. A chave fica só no localStorage de quem criou.
   return url.toString()
 }
 
-function atualizarUrl(codigo, chaveDono = '') {
+function atualizarUrl(codigo) {
   const url = new URL(location.href)
   url.search = ''
   if (codigo) url.searchParams.set('sala', codigo)
-  if (chaveDono) url.searchParams.set('dono', chaveDono)
   history.replaceState(null, '', url)
 }
 
@@ -427,6 +458,7 @@ function mostrarEntrada() {
 
 function criarSala() {
   if (entradaOcupada || sala) return
+  if (!exigirAceite(() => exigirAvisoIp(criarSala))) return
   const nome = obterNome()
   if (!nome) return
   const codigoEscolhido = normalizarCodigoSala(els.codigoNovaSala.value)
@@ -449,6 +481,7 @@ function criarSala() {
 
 function entrarComCodigo(codigoForcado) {
   if (entradaOcupada || sala) return
+  if (!exigirAceite(() => exigirAvisoIp(() => entrarComCodigo(codigoForcado)))) return
   const nome = obterNome()
   if (!nome) return
 
@@ -485,17 +518,18 @@ async function entrarNaSala({ codigo, nome, chaveDono = '', limite = VAGAS_PADRA
   if (lerStorage(CHAVE_AUTO) === '') {
     salvarStorage(CHAVE_AUTO, autoDefault ? '1' : '0')
   }
-  const chaveNoLink = new URL(location.href).searchParams.get('dono') || ''
-  const chavePossivel = chaveDono || chaveNoLink
+  // A chave do dono fica só neste navegador. O link de convite nunca carrega
+  // a chave (antes vinha em ?dono=), então quem recebe o link não vira dono.
+  const chaveArmazenada = lerStorage(chaveDonoDaSala(codigo))
+  const chavePossivel = chaveDono || chaveArmazenada
   const souCriador = Boolean(
-    chavePossivel && chavePossivel === lerStorage(chaveDonoDaSala(codigo))
+    chaveArmazenada && chavePossivel && chavePossivel === chaveArmazenada
   )
   const nova = new Sala({
     codigo,
     nome,
     auto: autoSalvo,
     souCriador,
-    chaveDono: chavePossivel,
     limite
   })
   ligarEventosSala(nova)
@@ -505,7 +539,7 @@ async function entrarNaSala({ codigo, nome, chaveDono = '', limite = VAGAS_PADRA
     await nova.entrar()
 
     codigoConvite = codigo
-    atualizarUrl(codigo, nova.chaveDono)
+    atualizarUrl(codigo)
     mostrarSala()
     renderParticipantes(nova.listaParticipantes(), nova.totalParticipantes, nova.limite)
     renderTransmissores()
@@ -1647,7 +1681,7 @@ async function voltarDaSalaCheia() {
 function atualizarConvite() {
   if (!sala) return
 
-  els.linkSala.value = linkDaSala(sala.codigo, sala.chaveDono)
+  els.linkSala.value = linkDaSala(sala.codigo)
 
   const local = ehHostLocal()
   const temPublico = Boolean(urlBasePublica)
@@ -1695,7 +1729,7 @@ async function detectarTunelExistente() {
 async function garantirLinkExterno() {
   if (!sala) return null
   if (!ehHostLocal() || urlBasePublica) {
-    return linkDaSala(sala.codigo, sala.chaveDono)
+    return linkDaSala(sala.codigo)
   }
 
   tunelIniciando = true
@@ -1710,7 +1744,7 @@ async function garantirLinkExterno() {
     }
     urlBasePublica = dados.url
     atualizarConvite()
-    return linkDaSala(sala.codigo, sala.chaveDono)
+    return linkDaSala(sala.codigo)
   } catch (erro) {
     console.warn('[app] falha ao iniciar túnel público', erro)
     toast(
@@ -1750,6 +1784,121 @@ async function compartilharSala() {
     url,
     'Link da sala pronto e copiado! Envie para quem vai entrar (inclusive no 4G).'
   )
+}
+
+/* ======================= termos de uso / privacidade ====================== */
+
+function termosAceitos() {
+  return lerStorage(CHAVE_TERMOS) === VERSAO_TERMOS
+}
+
+/**
+ * Abre o modal de termos. `obrigatorio` = aceite antes de usar (sem fechar);
+ * sem ele, é só leitura (links do rodapé/entrada).
+ */
+function abrirTermos({ obrigatorio = false, aoAceitar = null } = {}) {
+  if (!els.modalTermos) return
+
+  // Injeta o conteúdo completo (termos + privacidade + checkbox de aceite)
+  if (els.termosCorpo) {
+    els.termosCorpo.innerHTML = TERMOS_USO + POLITICA_PRIVACIDADE
+  }
+
+  termosObrigatorio = Boolean(obrigatorio)
+  acaoPendenteTermos = typeof aoAceitar === 'function' ? aoAceitar : null
+
+  els.modalTermos.hidden = false
+  document.body.classList.add('modal-aberto')
+
+  const leitura = !termosObrigatorio
+  if (els.termosAceite) els.termosAceite.hidden = leitura
+  if (els.btnAceitarTermos) els.btnAceitarTermos.hidden = leitura
+  if (els.btnFecharTermos) els.btnFecharTermos.hidden = leitura ? false : true
+  if (els.btnFecharTermos2) els.btnFecharTermos2.hidden = !leitura
+  if (els.termosErro) els.termosErro.hidden = true
+
+  if (termosObrigatorio) {
+    if (els.chkTermos) els.chkTermos.checked = false
+    if (els.btnAceitarTermos) els.btnAceitarTermos.disabled = true
+  }
+
+  if (els.termosCorpo) {
+    els.termosCorpo.scrollTop = 0
+    setTimeout(() => els.termosCorpo.focus(), 0)
+  }
+}
+
+function fecharTermos() {
+  // Enquanto o aceite é obrigatório, o modal não fecha por X, clique fora
+  // ou Esc: só aceitando.
+  if (termosObrigatorio || !els.modalTermos || els.modalTermos.hidden) return
+  els.modalTermos.hidden = true
+  document.body.classList.remove('modal-aberto')
+  acaoPendenteTermos = null
+}
+
+function aceitarTermos() {
+  if (!els.chkTermos?.checked) {
+    if (els.termosErro) els.termosErro.hidden = false
+    return
+  }
+
+  salvarStorage(CHAVE_TERMOS, VERSAO_TERMOS)
+  const acao = acaoPendenteTermos
+  acaoPendenteTermos = null
+  termosObrigatorio = false
+  if (els.modalTermos) els.modalTermos.hidden = true
+  document.body.classList.remove('modal-aberto')
+
+  // Continua o que a pessoa estava tentando fazer (criar ou entrar).
+  if (acao) setTimeout(acao, 0)
+}
+
+/** Devolve true se já pode seguir; senão abre o aceite e retorna false. */
+function exigirAceite(acao) {
+  if (termosAceitos()) return true
+  abrirTermos({ obrigatorio: true, aoAceitar: acao })
+  return false
+}
+
+/* ========================= aviso de IP (conexão P2P) ======================= */
+
+function ipAvisoVisto() {
+  return lerStorage('tela-p2p:ip-aviso') === '1'
+}
+
+function marcarIpAvisoVisto() {
+  salvarStorage('tela-p2p:ip-aviso', '1')
+}
+
+function abrirAvisoIp({ aoContinuar = null } = {}) {
+  if (!els.modalIp) return
+
+  if (els.modalIpCorpo) {
+    els.modalIpCorpo.innerHTML = AVISO_IP_TEXTO
+  }
+
+  els.modalIp.hidden = false
+  document.body.classList.add('modal-aberto')
+
+  // Guarda o callback para depois de clicar "Entendi"
+  window._ipAvisoContinuar = typeof aoContinuar === 'function' ? aoContinuar : null
+}
+
+function fecharAvisoIp() {
+  if (!els.modalIp || els.modalIp.hidden) return
+  els.modalIp.hidden = true
+  document.body.classList.remove('modal-aberto')
+  const fn = window._ipAvisoContinuar
+  window._ipAvisoContinuar = null
+  if (fn) setTimeout(fn, 0)
+}
+
+function exigirAvisoIp(acao) {
+  // Só mostra se ainda não viu
+  if (ipAvisoVisto()) return true
+  abrirAvisoIp({ aoContinuar: acao })
+  return false
 }
 
 /* ============================== apoio via pix ============================== */
@@ -1810,6 +1959,36 @@ function configurarApoioPix() {
 
 function configurarEventos() {
   configurarApoioPix()
+
+  // Termos de uso / privacidade (leitura) e aceite obrigatório.
+  for (const link of [
+    els.linkTermosEntrada,
+    els.linkPrivacidadeEntrada,
+    els.linkTermosRodape,
+    els.linkPrivacidadeRodape
+  ]) {
+    link?.addEventListener('click', () => abrirTermos())
+  }
+  els.chkTermos?.addEventListener('change', () => {
+    if (els.btnAceitarTermos) els.btnAceitarTermos.disabled = !els.chkTermos.checked
+    if (els.chkTermos.checked && els.termosErro) els.termosErro.hidden = true
+  })
+  els.btnAceitarTermos?.addEventListener('click', aceitarTermos)
+  els.btnFecharTermos?.addEventListener('click', fecharTermos)
+  els.btnFecharTermos2?.addEventListener('click', fecharTermos)
+  els.modalTermos?.addEventListener('click', (evento) => {
+    if (evento.target === els.modalTermos) fecharTermos()
+  })
+
+  // Modal de aviso de IP
+  els.btnEntendiIp?.addEventListener('click', () => {
+    marcarIpAvisoVisto()
+    fecharAvisoIp()
+  })
+  els.btnFecharIp?.addEventListener('click', fecharAvisoIp)
+  els.modalIp?.addEventListener('click', (evento) => {
+    if (evento.target === els.modalIp) fecharAvisoIp()
+  })
 
   els.btnCriar.addEventListener('click', criarSala)
   els.btnEntrarCodigo.addEventListener('click', () => entrarComCodigo())
@@ -1880,7 +2059,7 @@ function configurarEventos() {
     if (sala) copiar(formatarCodigo(sala.codigo), 'Código copiado.')
   })
   els.btnCopiarLink.addEventListener('click', () => {
-    if (sala) copiar(linkDaSala(sala.codigo, sala.chaveDono), 'Link copiado.')
+    if (sala) copiar(linkDaSala(sala.codigo), 'Link copiado.')
   })
   els.btnCompartilhar.addEventListener('click', compartilharSala)
 
@@ -1900,6 +2079,11 @@ function configurarEventos() {
 
   document.addEventListener('keydown', (evento) => {
     if (evento.key !== 'Escape') return
+    if (els.modalTermos && !els.modalTermos.hidden) {
+      evento.preventDefault()
+      fecharTermos()
+      return
+    }
     if (els.modalPix && !els.modalPix.hidden) {
       evento.preventDefault()
       fecharModalPix()
@@ -1964,14 +2148,21 @@ function iniciar() {
   codigoConvite = extrairCodigo(parametro)
 
   if (codigoConvite) {
-    // Normaliza o link, mesmo que a pessoa tenha digitado o código com hífen.
-    atualizarUrl(codigoConvite, parametros.get('dono') || '')
+    // Normaliza o link e limpa parâmetros antigos (inclusive ?dono=).
+    atualizarUrl(codigoConvite)
   }
 
   aplicarModoEntrada()
   renderPresets()
   configurarEventos()
   mostrarEntrada()
+
+  // Primeiro acesso (ou texto novo): pede o aceite antes de deixar entrar.
+  if (!termosAceitos()) {
+    setTimeout(() => {
+      if (!sala) abrirTermos({ obrigatorio: true })
+    }, 300)
+  }
 }
 
 iniciar()

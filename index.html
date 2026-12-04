@@ -221,6 +221,13 @@
             Qualquer pessoa com o link pode entrar, até o limite que você definir (máximo de 25).
             O código é a única proteção: não compartilhe fora do grupo.
           </p>
+          <p class="entrada-nota entrada-nota-legal">
+            <strong>Conexão direta (P2P):</strong> os participantes podem ver o IP uns dos outros.
+            Ao entrar você declara ter 18 anos ou mais e aceita os
+            <button id="link-termos-entrada" class="link-botao" type="button">Termos de uso</button>
+            e a
+            <button id="link-privacidade-entrada" class="link-botao" type="button">Política de Privacidade</button>.
+          </p>
         </div>
       </section>
 
@@ -296,10 +303,11 @@
             </p>
           </div>
           <div class="limite">
-            <h3>O link é a única proteção</h3>
+            <h3>O link e o IP</h3>
             <p>
-              Não existe senha além do código da sala: quem tem o link entra, até o limite
-              definido pelo dono. Não compartilhe fora do grupo.
+              O código da sala é a única proteção: quem tem o link entra. A conexão é direta
+              entre navegadores, então os participantes podem ver o IP uns dos outros — como em
+              qualquer P2P. Não compartilhe o link fora do grupo.
             </p>
           </div>
         </div>
@@ -308,6 +316,11 @@
       <footer class="rodape">
         <span>Tela P2P · beta</span>
         <span>Sem áudio · sem chat · só compartilhamento de tela</span>
+        <span class="rodape-legal">
+          <button id="link-termos-rodape" class="link-botao" type="button">Termos de uso</button>
+          <button id="link-privacidade-rodape" class="link-botao" type="button">Privacidade</button>
+          <a href="mailto:adrianogdr@proton.me" class="link-botao">Contato</a>
+        </span>
       </footer>
     </main>
 
@@ -636,6 +649,71 @@
           <button id="btn-copiar-pix-modal" class="btn btn-secundario" type="button">Copiar</button>
         </div>
         <button id="btn-fechar-pix-2" class="btn btn-primario btn-largo" type="button">Fechar</button>
+      </div>
+    </div>
+
+    <!-- ====================== MODAL TERMOS / PRIVACIDADE ==================== -->
+    <div id="modal-termos" class="modal" hidden>
+      <div
+        class="modal-caixa modal-termos-caixa"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-termos-titulo"
+      >
+        <button id="btn-fechar-termos" class="modal-fechar" type="button" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <h2 id="modal-termos-titulo">Termos de Uso e Privacidade</h2>
+
+        <div id="termos-corpo" class="termos-corpo" tabindex="0">
+          <!-- Conteúdo injetado via JS (src/termos.js) -->
+        </div>
+
+        <label id="termos-aceite" class="termos-aceite" for="chk-termos">
+          <input id="chk-termos" type="checkbox" />
+          <span>
+            Tenho <strong>18 anos ou mais</strong> <strong>OU</strong> tenho 13–17 anos com responsável
+            presente, e li e aceito os <strong>Termos de Uso</strong> e
+            a <strong>Política de Privacidade</strong>.
+          </span>
+        </label>
+        <p id="termos-erro" class="termos-erro" hidden>Marque a caixa acima para continuar.</p>
+
+        <button id="btn-aceitar-termos" class="btn btn-primario btn-largo" type="button" disabled>
+          Aceitar e continuar
+        </button>
+        <button id="btn-fechar-termos-2" class="btn btn-secundario btn-largo" type="button" hidden>
+          Fechar
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================== MODAL AVISO DE IP ========================== -->
+    <div id="modal-ip" class="modal" hidden>
+      <div
+        class="modal-caixa modal-ip-caixa"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-ip-titulo"
+      >
+        <button id="btn-fechar-ip" class="modal-fechar" type="button" aria-label="Fechar" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <h2 id="modal-ip-titulo">⚠ Conexão direta — seu IP fica visível</h2>
+
+        <div id="modal-ip-corpo" class="modal-corpo" tabindex="0">
+          <!-- Conteúdo injetado via JS (src/termos.js) -->
+        </div>
+
+        <button id="btn-entendi-ip" class="btn btn-primario btn-largo" type="button">
+          Entendi, continuar
+        </button>
       </div>
     </div>
 
