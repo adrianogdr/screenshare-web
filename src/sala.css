@@ -1517,7 +1517,12 @@
 }
 
 .tile-max {
-  grid-row: span 4;
+  /* A grade tem duas colunas (2fr / 1fr). Sem fixar a coluna e a ordem, o
+     tile maximizado caía na coluna estreita quando não era o primeiro da
+     lista — era o que fazia o "Expandir" só funcionar direito no primeiro. */
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  order: -1;
 }
 
 .tile:fullscreen {
