@@ -1069,6 +1069,8 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
     aguardando,
     playOverlay,
     stream: null,
+    timerReanexo: null,
+    limparUnmute: null,
     souEu,
     desde: desde || Date.now()
   }
@@ -1124,9 +1126,28 @@ async function tentarPlayTile(tile) {
 function atualizarStreamTile(tile, stream) {
   if (tile.stream === stream && tile.video.srcObject === stream) return
 
+  if (tile.limparUnmute) {
+    tile.limparUnmute()
+    tile.limparUnmute = null
+  }
+
   tile.stream = stream
   if (stream) {
-    if (tile.video.srcObject !== stream) tile.video.srcObject = stream
+    if (tile.video.srcObject !== stream) {
+      tile.video.srcObject = stream
+      // Se o vídeo foi fechado e reaberto, o decoder pode ficar esperando um
+      // keyframe. Reanexar o stream depois de um tempo força o navegador a
+      // pedir um quadro novo em vez de ficar na tela preta.
+      agendarReanexoSePreto(tile, stream)
+    }
+    const track = stream.getVideoTracks?.()[0]
+    if (track) {
+      // O envio pode estar pausado no transmissor (track "muda"). Quando ele
+      // volta, garante que o elemento continue tocando.
+      const aoVoltar = () => tentarPlayTile(tile)
+      track.addEventListener('unmute', aoVoltar)
+      tile.limparUnmute = () => track.removeEventListener('unmute', aoVoltar)
+    }
     tile.video.muted = true
     tile.video.hidden = false
     tile.aguardando.hidden = true
@@ -1137,6 +1158,23 @@ function atualizarStreamTile(tile, stream) {
     tile.aguardando.hidden = false
     tile.playOverlay.hidden = true
   }
+}
+
+function agendarReanexoSePreto(tile, stream) {
+  if (tile.timerReanexo) clearTimeout(tile.timerReanexo)
+  tile.timerReanexo = setTimeout(() => {
+    tile.timerReanexo = null
+    if (tile.stream !== stream) return
+    if (!tile.video.srcObject) return
+    if (tile.video.readyState >= 2) return
+
+    tile.video.srcObject = null
+    setTimeout(() => {
+      if (tile.stream !== stream) return
+      tile.video.srcObject = stream
+      tentarPlayTile(tile)
+    }, 150)
+  }, 3000)
 }
 
 function aplicarLayoutTiles() {
@@ -1157,6 +1195,14 @@ function removerTile(userId) {
   const tile = tiles.get(userId)
   if (!tile) return
 
+  if (tile.timerReanexo) {
+    clearTimeout(tile.timerReanexo)
+    tile.timerReanexo = null
+  }
+  if (tile.limparUnmute) {
+    tile.limparUnmute()
+    tile.limparUnmute = null
+  }
   try {
     tile.video.pause()
   } catch {

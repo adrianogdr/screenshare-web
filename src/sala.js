@@ -716,63 +716,91 @@ export class Sala extends EventTarget {
   #sincronizarAlvos() {
     if (!this.room || !this.streamLocal) return
 
+    const peers = this.room.getPeers()
     const desejados = new Set()
-    for (const [peerId, info] of Object.entries(this.room.getPeers())) {
+    for (const [peerId, info] of Object.entries(peers)) {
       if (!info?.userId) continue
       if (this.#deveReceberDe(this.perfil.get(info.userId))) desejados.add(peerId)
     }
 
-    for (const peerId of desejados) {
+    // Peer que saiu da sala: tira o track de vez.
+    for (const peerId of [...this.alvos]) {
+      if (peers[peerId]) continue
+      this.alvos.delete(peerId)
+      try {
+        this.room.removeStream(this.streamLocal, { target: peerId })
+      } catch {
+        /* peer já foi */
+      }
+    }
+
+    for (const [peerId, info] of Object.entries(peers)) {
+      if (!info?.userId) continue
+
       if (!this.alvos.has(peerId)) {
+        if (!desejados.has(peerId)) continue
         this.alvos.add(peerId)
         this.#enviarStreamParaPeer(peerId)
         continue
       }
-      // Já tem o track: só reativa o envio, sem renegociar.
-      this.#definirEnvioAtivo(peerId, true)
-    }
 
-    for (const peerId of [...this.alvos]) {
-      if (desejados.has(peerId)) continue
-      this.alvos.delete(peerId)
-      // Pausa em vez de remover o track: remover e adicionar de novo a cada vez
-      // que a pessoa fecha e reabre o vídeo é o que travava a retomada.
-      if (this.#definirEnvioAtivo(peerId, false)) continue
-      try {
-        this.room.removeStream(this.streamLocal, { target: peerId })
-      } catch {
-        /* ignora */
-      }
+      // O track já está nessa conexão: só liga/desliga o envio. NÃO chamar
+      // addStream de novo aqui — isso criava um segundo track de vídeo na mesma
+      // conexão e era o que deixava a tela preta ao reabrir o vídeo.
+      this.#definirEnvioAtivo(peerId, desejados.has(peerId))
     }
   }
 
-  /** Liga/desliga o envio para um peer pelo encoding, sem renegociar. */
+  /**
+   * Liga/desliga o envio do vídeo para um peer sem renegociar.
+   *
+   * Pausa com `replaceTrack(null)` e retoma com `replaceTrack(track)`. O
+   * replaceTrack é o que garante um keyframe novo na volta: só mexer em
+   * `encoding.active` fazia o vídeo voltar preto, porque o decoder do outro
+   * lado ficava esperando um keyframe que o Chrome não mandava.
+   *
+   * Retorna true quando já existe um sender de vídeo nessa conexão.
+   */
   #definirEnvioAtivo(peerId, ativo) {
     const connection = this.room?.getPeers()?.[peerId]?.connection
-    if (!connection) return false
+    const track = this.streamLocal?.getVideoTracks?.()[0]
+    if (!connection || !track) return false
 
-    let aplicou = false
-    for (const sender of connection.getSenders()) {
-      if (sender.track?.kind !== 'video') continue
-      try {
-        const params = sender.getParameters()
-        if (!params.encodings?.length) continue
-        let mudou = false
-        for (const encoding of params.encodings) {
-          if (encoding.active !== ativo) {
-            encoding.active = ativo
-            mudou = true
-          }
-        }
-        if (mudou) {
-          sender.setParameters(params).catch(() => {})
-          aplicou = true
-        }
-      } catch (erro) {
-        console.warn('[sala] pausar/retomar envio falhou', erro)
+    let encontrou = false
+    for (const sender of this.#sendersDeVideo(connection)) {
+      encontrou = true
+      if (ativo) {
+        if (sender.track === track) continue
+        sender
+          .replaceTrack(track)
+          .then(() => this.#aplicarLimitePeer(peerId))
+          .catch((erro) => console.warn('[sala] retomar envio falhou', erro))
+      } else if (sender.track) {
+        sender
+          .replaceTrack(null)
+          .catch((erro) => console.warn('[sala] pausar envio falhou', erro))
       }
     }
-    return aplicou
+    return encontrou
+  }
+
+  /** Senders de vídeo, inclusive os pausados (que estão com track = null). */
+  #sendersDeVideo(connection) {
+    const senders = []
+    for (const transceiver of connection.getTransceivers?.() ?? []) {
+      const sender = transceiver.sender
+      if (!sender) continue
+      const ehVideo =
+        sender.track?.kind === 'video' || transceiver.receiver?.track?.kind === 'video'
+      if (ehVideo) senders.push(sender)
+    }
+
+    if (!senders.length) {
+      for (const sender of connection.getSenders()) {
+        if (sender.track?.kind === 'video') senders.push(sender)
+      }
+    }
+    return senders
   }
 
   #enviarStreamParaPeer(peerId, tentativa = 0) {
