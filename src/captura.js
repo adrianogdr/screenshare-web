@@ -51,14 +51,6 @@ export const CONTEUDOS = {
 
 export const CONTEUDO_PADRAO = 'texto'
 
-const BITRATE_MINIMO = 600_000
-
-// Bitrate mínimo por preset (evita queda para 320p quando banda aperta)
-const BITRATE_MINIMO_PRESET = {
-  '720p30': 1_800_000,  // ~1.8 Mbps mínimo para 720p legível
-  '1080p30': 3_500_000  // ~3.5 Mbps mínimo para 1080p legível
-}
-
 export function presetValido(id) {
   return Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : PRESET_PADRAO
 }
@@ -70,21 +62,16 @@ export function conteudoValido(id) {
 const par = (valor) => Math.max(2, Math.floor(Number(valor) / 2) * 2)
 
 /**
- * Bitrate de acordo com a captura REAL, não com o preset. Quem transmite de um
- * notebook 1366×768 não precisa de 8 Mbps; quem transmite 1080p de verdade usa
- * o teto do preset. Dimensões ímpares também são arredondadas para par.
+ * Bitrate usado como TETO no encode. Segue o preset escolhido (6 Mbps no 1080p,
+ * 3 Mbps no 720p), não a resolução capturada.
+ *
+ * O encoder nunca usa mais do que precisa, então um teto maior só dá folga. Já
+ * um teto calculado pela resolução real ficava baixo demais quando a tela era
+ * 1366×768 num preset 1080p: o modo "manter resolução" segurava a imagem e
+ * derrubava o FPS para caber no teto, causando o efeito de quadro a quadro.
  */
-export function bitrateParaResolucao(presetId, settings, conteudoId) {
-  const preset = PRESETS[presetValido(presetId)]
-  const modo = CONTEUDOS[conteudoValido(conteudoId)]
-
-  const largura = par(Number(settings?.width) || preset.largura)
-  const altura = par(Number(settings?.height) || preset.altura)
-  const fps = Math.min(30, Number(settings?.frameRate) || 30)
-  const calculado = Math.round(largura * altura * fps * modo.fator)
-
-  const minimoPreset = BITRATE_MINIMO_PRESET[preset.id] ?? BITRATE_MINIMO
-  return Math.max(minimoPreset, Math.min(preset.bitrate, calculado))
+export function bitrateParaResolucao(presetId) {
+  return PRESETS[presetValido(presetId)].bitrate
 }
 
 export async function capturarTela(presetId, superficie = 'monitor', conteudoId = CONTEUDO_PADRAO) {

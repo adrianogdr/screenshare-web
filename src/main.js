@@ -789,9 +789,32 @@ function renderParticipantes(lista, total, max) {
     info.append(nome, meta)
     item.append(avatar, info)
 
+    const transmissor = sala.transmissores.find(({ userId }) => userId === participante.id)
+    const podeExpulsar = sala.souDono && !participante.eu && !participante.dono
+
+    // O seletor de qualidade fica à direita do nome (linha de cima), no lugar
+    // onde antes ficava o botão Expulsar.
+    if (transmissor && sala.souDono && !transmissor.souEu) {
+      const selQualidade = document.createElement('select')
+      selQualidade.className = 'participante-qualidade'
+      selQualidade.title = 'Alterar qualidade da transmissão'
+      for (const [id, preset] of Object.entries(PRESETS)) {
+        const opt = document.createElement('option')
+        opt.value = id
+        opt.textContent = preset.rotulo
+        selQualidade.append(opt)
+      }
+      selQualidade.value = transmissor.qualidade
+      selQualidade.addEventListener('change', () => {
+        sala?.mudarQualidadeDe(transmissor.userId, selQualidade.value)
+      })
+      item.append(selQualidade)
+    }
+
     // Ações do dono: expulsar participante (exceto ele mesmo)
-    if (sala.souDono && !participante.eu && !participante.dono) {
-      const btnExpulsar = document.createElement('button')
+    let btnExpulsar = null
+    if (podeExpulsar) {
+      btnExpulsar = document.createElement('button')
       btnExpulsar.type = 'button'
       btnExpulsar.className = 'btn btn-perigo participante-btn btn-expulsar'
       btnExpulsar.textContent = 'Expulsar'
@@ -800,10 +823,8 @@ function renderParticipantes(lista, total, max) {
         if (!confirm(`Remover ${participante.nome} da sala?`)) return
         sala.comando.send({ tipo: 'expulsar', alvo: participante.id, limite: sala.limite })
       })
-      item.append(btnExpulsar)
     }
 
-    const transmissor = sala.transmissores.find(({ userId }) => userId === participante.id)
     if (transmissor) {
       const acoes = document.createElement('div')
       acoes.className = 'participante-acoes'
@@ -836,25 +857,14 @@ function renderParticipantes(lista, total, max) {
         acoes.append(btnParar)
       }
 
-      // Dono pode mudar qualidade do transmissor
-      if (sala.souDono && !transmissor.souEu) {
-        const selQualidade = document.createElement('select')
-        selQualidade.className = 'participante-qualidade'
-        selQualidade.title = 'Alterar qualidade da transmissão'
-        for (const [id, preset] of Object.entries(PRESETS)) {
-          const opt = document.createElement('option')
-          opt.value = id
-          opt.textContent = preset.rotulo
-          selQualidade.append(opt)
-        }
-        selQualidade.value = transmissor.qualidade
-        selQualidade.addEventListener('change', () => {
-          sala?.mudarQualidadeDe(transmissor.userId, selQualidade.value)
-        })
-        acoes.append(selQualidade)
-      }
+      // Expulsar ao lado de Encerrar, no fim da linha de ações.
+      if (btnExpulsar) acoes.append(btnExpulsar)
 
       item.append(acoes)
+    } else if (btnExpulsar) {
+      // Quem não está transmitindo não tem linha de ações: Expulsar fica à
+      // direita, como antes.
+      item.append(btnExpulsar)
     }
     els.listaParticipantes.append(item)
   }

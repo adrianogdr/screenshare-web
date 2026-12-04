@@ -379,8 +379,8 @@ export class Sala extends EventTarget {
       userId: info.userId,
       dono,
       nome: metadata.nome || this.nomeDoUsuario(dono),
-      qualidade: metadata.qualidade || valor?.qualidade || PRESET_PADRAO,
-      conteudo: metadata.conteudo || valor?.conteudo || CONTEUDO_PADRAO
+      qualidade: valor?.qualidade || metadata.qualidade || PRESET_PADRAO,
+      conteudo: valor?.conteudo || metadata.conteudo || CONTEUDO_PADRAO
     })
   }
 
@@ -570,11 +570,7 @@ export class Sala extends EventTarget {
     this.streamLocal = stream
     this.presetAtual = presetId
     this.conteudoAtual = conteudoId
-    this.bitrateAtual = bitrateParaResolucao(
-      presetId,
-      settingsDoTrack(stream.getVideoTracks()[0]),
-      conteudoId
-    )
+    this.bitrateAtual = bitrateParaResolucao(presetId)
     this.metadata = {
       tipo: 'tela',
       dono: this.self.userId,
@@ -677,10 +673,53 @@ export class Sala extends EventTarget {
 
   async #trocarQualidade(novoPreset) {
     if (!this.streamLocal || !this.room) return
-    const superficie = 'monitor' // mantém a mesma superfície
-    const conteudo = this.conteudoAtual
-    await this.pararTransmissao()
-    await this.iniciarTransmissao({ preset: novoPreset, superficie, conteudo })
+    const presetId = presetValido(novoPreset)
+    const preset = PRESETS[presetId]
+    const track = this.streamLocal.getVideoTracks()[0]
+    if (!track) return
+
+    try {
+      // Reajusta a captura em andamento. Não derruba a transmissão nem pede
+      // para escolher a tela de novo, então quem está assistindo não vê o
+      // stream terminar e voltar.
+      await track.applyConstraints({
+        frameRate: { ideal: 30, max: 30 },
+        width: { ideal: preset.largura, max: preset.largura },
+        height: { ideal: preset.altura, max: preset.altura }
+      })
+    } catch (erro) {
+      // Navegador que não deixa reajustar uma captura ativa: cai no caminho
+      // antigo de parar e capturar de novo.
+      console.warn('[sala] ajustar captura em andamento falhou; recapturando', erro)
+      const superficie = 'monitor'
+      const conteudo = this.conteudoAtual
+      await this.pararTransmissao()
+      await this.iniciarTransmissao({ preset: presetId, superficie, conteudo })
+      return
+    }
+
+    this.presetAtual = presetId
+    this.bitrateAtual = bitrateParaResolucao(presetId)
+    this.metadata = { ...(this.metadata || {}), qualidade: presetId, bitrate: this.bitrateAtual }
+
+    this.transmissao
+      ?.set({
+        nome: this.nome,
+        qualidade: presetId,
+        conteudo: this.conteudoAtual,
+        desde: this.transmissao.get()?.desde || Date.now()
+      })
+      .catch((erro) => console.warn('[sala] atualizar qualidade falhou', erro))
+
+    for (const peerId of this.alvos) this.#aplicarLimitePeer(peerId)
+
+    this.#emitir('captura-iniciada', {
+      stream: this.streamLocal,
+      preset: presetId,
+      conteudo: this.conteudoAtual
+    })
+    this.#emitirTransmissores()
+    this.#emitirParticipantes()
   }
 
   async pararTransmissao() {
@@ -761,55 +800,53 @@ export class Sala extends EventTarget {
   }
 
   /**
-   * Liga/desliga o envio do vídeo para um peer sem renegociar.
+   * Liga/desliga o envio do vídeo para um peer pelo encoding (`active`), sem
+   * renegociar e SEM trocar o track.
    *
-   * Pausa com `replaceTrack(null)` e retoma com `replaceTrack(track)`. O
-   * replaceTrack é o que garante um keyframe novo na volta: só mexer em
-   * `encoding.active` fazia o vídeo voltar preto, porque o decoder do outro
-   * lado ficava esperando um keyframe que o Chrome não mandava.
+   * O `replaceTrack(null)` que existia aqui soltava o track do sender enquanto o
+   * vídeo estava fechado. O Chrome então desacelerava/parava a captura, e ao
+   * reabrir a transmissão voltava a 5 fps. Mantendo o track preso ao sender e
+   * só desativando o encoding, a captura continua viva e a retomada é imediata.
    *
    * Retorna true quando já existe um sender de vídeo nessa conexão.
    */
   #definirEnvioAtivo(peerId, ativo) {
     const connection = this.room?.getPeers()?.[peerId]?.connection
-    const track = this.streamLocal?.getVideoTracks?.()[0]
-    if (!connection || !track) return false
+    if (!connection) return false
 
     let encontrou = false
+    let reativou = false
     for (const sender of this.#sendersDeVideo(connection)) {
       encontrou = true
-      if (ativo) {
-        if (sender.track === track) continue
-        sender
-          .replaceTrack(track)
-          .then(() => this.#aplicarLimitePeer(peerId))
-          .catch((erro) => console.warn('[sala] retomar envio falhou', erro))
-      } else if (sender.track) {
-        sender
-          .replaceTrack(null)
-          .catch((erro) => console.warn('[sala] pausar envio falhou', erro))
+      try {
+        const params = sender.getParameters()
+        if (!params.encodings?.length) continue
+        let mudou = false
+        for (const encoding of params.encodings) {
+          if (encoding.active !== ativo) {
+            encoding.active = ativo
+            mudou = true
+          }
+        }
+        if (mudou) {
+          if (ativo) reativou = true
+          sender
+            .setParameters(params)
+            .catch((erro) => console.warn('[sala] pausar/retomar envio falhou', erro))
+        }
+      } catch (erro) {
+        console.warn('[sala] pausar/retomar envio falhou', erro)
       }
     }
+
+    // Reaplica os limites ao voltar, para o encoder já retomar com o teto certo.
+    if (reativou) this.#agendar(() => this.#aplicarLimitePeer(peerId), 400)
     return encontrou
   }
 
-  /** Senders de vídeo, inclusive os pausados (que estão com track = null). */
+  /** Senders que estão enviando o vídeo desta conexão. */
   #sendersDeVideo(connection) {
-    const senders = []
-    for (const transceiver of connection.getTransceivers?.() ?? []) {
-      const sender = transceiver.sender
-      if (!sender) continue
-      const ehVideo =
-        sender.track?.kind === 'video' || transceiver.receiver?.track?.kind === 'video'
-      if (ehVideo) senders.push(sender)
-    }
-
-    if (!senders.length) {
-      for (const sender of connection.getSenders()) {
-        if (sender.track?.kind === 'video') senders.push(sender)
-      }
-    }
-    return senders
+    return connection.getSenders().filter((sender) => sender.track?.kind === 'video')
   }
 
   #enviarStreamParaPeer(peerId, tentativa = 0) {
