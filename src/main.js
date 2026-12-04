@@ -90,6 +90,7 @@ const els = {
 
   modalSalaCheia: $('modal-sala-cheia'),
   btnVoltarCheia: $('btn-voltar-cheia'),
+  modalIcone: $('modal-icone'),
   modalTitulo: $('modal-titulo'),
   modalTexto: $('modal-texto'),
 
@@ -111,6 +112,10 @@ let tunelIniciando = false
 const tiles = new Map()
 const streamsRemotos = new Map()
 const avisosMostrados = new Set()
+
+// O que o botão do modal faz: 'sair' = sai da sala; 'ok' = só fecha (o vídeo
+// foi encerrado, mas a pessoa continua na sala).
+let modalAcao = 'sair'
 
 const podeTransmitir = Boolean(
   window.isSecureContext && navigator.mediaDevices?.getDisplayMedia
@@ -561,7 +566,7 @@ function ligarEventosSala(nova) {
     if (!ativa()) return
     const { souAlvo, nomeAlvo, nomeDono } = evento.detail || {}
     if (souAlvo) {
-      toast(`O dono da sala (${nomeDono}) encerrou a sua transmissão.`, 'aviso', 6000)
+      mostrarModalVideoEncerrado(nomeDono)
     } else if (nomeAlvo) {
       toast(`O dono da sala (${nomeDono}) encerrou a transmissão de ${nomeAlvo}.`, 'aviso', 5000)
     }
@@ -1480,21 +1485,68 @@ function limparAvisos() {
   avisosMostrados.clear()
 }
 
-function mostrarModalSalaCheia(limite = 5, motivo = 'limite') {
-  if (motivo === 'expulso') {
-    els.modalTitulo.textContent = 'Você foi removido da sala'
-    els.modalTexto.innerHTML = 'O dono da sala removeu você da sala.'
-    els.modalSalaCheia.hidden = false
-    document.body.classList.add('modal-aberto')
-    // Sai automaticamente após 2s sem precisar clicar
-    setTimeout(() => voltarDaSalaCheia(), 2000)
-    return
-  }
-  els.modalTitulo.textContent = 'Sala cheia'
-  els.modalTexto.innerHTML = `O limite é de <strong>${limite} pessoas</strong> na sala. Peça para alguém sair ou crie outra sala.`
+const ICONE_MODAL_SALA = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+    <circle cx="9" cy="8" r="3" />
+    <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke-linecap="round" />
+    <path d="M17 8h5M19.5 5.5v5" stroke-linecap="round" />
+  </svg>`
+
+const ICONE_MODAL_VIDEO = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+    <rect x="3" y="4" width="18" height="13" rx="2" />
+    <path d="M8 21h8M12 17v4" stroke-linecap="round" />
+    <path d="M9.5 8.5l5 5M14.5 8.5l-5 5" stroke-linecap="round" />
+  </svg>`
+
+function abrirModal({ titulo, texto, html = false, icone, acao, rotulo }) {
+  modalAcao = acao
+  els.modalTitulo.textContent = titulo
+  if (html) els.modalTexto.innerHTML = texto
+  else els.modalTexto.textContent = texto
+  if (els.modalIcone) els.modalIcone.innerHTML = icone || ICONE_MODAL_SALA
+  els.btnVoltarCheia.textContent = rotulo
   els.modalSalaCheia.hidden = false
   document.body.classList.add('modal-aberto')
   setTimeout(() => els.btnVoltarCheia.focus(), 0)
+}
+
+function mostrarModalSalaCheia(limite = 5, motivo = 'limite') {
+  if (motivo === 'expulso') {
+    abrirModal({
+      titulo: 'Você foi removido da sala',
+      texto: 'O dono da sala removeu você da sala.',
+      icone: ICONE_MODAL_SALA,
+      acao: 'sair',
+      rotulo: 'Voltar ao início'
+    })
+    // Sai automaticamente após 2s sem precisar clicar
+    setTimeout(() => {
+      if (modalAcao === 'sair' && !els.modalSalaCheia.hidden) voltarDaSalaCheia()
+    }, 2000)
+    return
+  }
+
+  abrirModal({
+    titulo: 'Sala cheia',
+    texto: `O limite é de <strong>${limite} pessoas</strong> na sala. Peça para alguém sair ou crie outra sala.`,
+    html: true,
+    icone: ICONE_MODAL_SALA,
+    acao: 'sair',
+    rotulo: 'Voltar ao início'
+  })
+}
+
+function mostrarModalVideoEncerrado(nomeDono) {
+  abrirModal({
+    titulo: 'Seu vídeo foi encerrado',
+    texto: nomeDono
+      ? `O dono da sala (${nomeDono}) encerrou a sua transmissão. Você continua na sala.`
+      : 'O dono da sala encerrou a sua transmissão. Você continua na sala.',
+    icone: ICONE_MODAL_VIDEO,
+    acao: 'ok',
+    rotulo: 'Entendi'
+  })
 }
 
 function fecharModalSalaCheia() {
@@ -1697,12 +1749,19 @@ function configurarEventos() {
     sairDaSala()
   })
 
-  els.btnVoltarCheia.addEventListener('click', voltarDaSalaCheia)
+  els.btnVoltarCheia.addEventListener('click', () => {
+    if (modalAcao === 'ok') {
+      fecharModalSalaCheia()
+      return
+    }
+    voltarDaSalaCheia()
+  })
 
   document.addEventListener('keydown', (evento) => {
     if (evento.key === 'Escape' && !els.modalSalaCheia.hidden) {
       evento.preventDefault()
-      voltarDaSalaCheia()
+      if (modalAcao === 'ok') fecharModalSalaCheia()
+      else voltarDaSalaCheia()
     }
   })
 
