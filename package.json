@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Compartilhamento de tela P2P para ate 5 pessoas, sem servidor proprio.",
+  "description": "Compartilhamento de tela P2P para até 25 pessoas, com até 5 transmissões, sem servidor proprio.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#080b10" />
     <meta
       name="description"
-      content="Compartilhe sua tela com ate 4 pessoas pelo navegador. Sem instalar, sem conta e sem servidor."
+      content="Compartilhe sua tela com até 25 pessoas pelo navegador. Sem instalar, sem conta e sem servidor."
     />
     <title>Tela P2P - compartilhe sua tela</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -60,17 +60,20 @@
           <h1>Sua tela na casa de quem você quiser.</h1>
           <p class="hero-sub">
             Até <strong>25 pessoas</strong> na mesma sala pelo navegador, com até 5 transmissões
-            simultâneas em 720p ou 1080p a 30 fps. Cada pessoa clica em quem quer assistir.
+            simultâneas em 720p ou 1080p a 30 fps. No computador o vídeo abre sozinho; no celular
+            ou no 4G, cada um clica em quem quer assistir.
           </p>
           <ul class="chips" aria-label="Caracteristicas">
             <li>Até 25 pessoas</li>
+            <li>Até 5 transmissões</li>
             <li>720p30 ou 1080p30</li>
             <li>Sem áudio</li>
             <li>Vídeo P2P criptografado</li>
           </ul>
           <p class="hero-nota">
-            Feito para rodar em página estática. A sinalização usa relays públicos; o vídeo vai
-            direto de um navegador para o outro.
+            Feito para rodar em página estática. A sinalização usa relays públicos e o vídeo vai
+            direto de um navegador para o outro — quando a rede não deixa, o app tenta um relay
+            TURN público.
           </p>
         </div>
 
@@ -95,11 +98,11 @@
                 <span class="mock-avatar a2">B</span>
                 <span class="mock-avatar a3">C</span>
                 <span class="mock-avatar a4">D</span>
-                <span class="mock-mais">+1</span>
+                <span class="mock-mais">+21</span>
               </div>
             </div>
             <div class="mock-rodape">
-              <span class="mock-stats">1920×1080 · 30 fps · 6,4 Mbps</span>
+              <span class="mock-stats">1920×1080 · 30 fps · 6 Mbps</span>
               <span class="mock-rota">P2P direto</span>
             </div>
           </div>
@@ -227,12 +230,14 @@
           <article class="passo">
             <span class="passo-numero">01</span>
             <h3>Crie a sala</h3>
-            <p>Escolha um código/nome ou deixe o app gerar um. Depois, envie o link.</p>
+            <p>
+              Escolha um código/nome e o limite de pessoas (até 25). Depois, envie o link.
+            </p>
           </article>
           <article class="passo">
             <span class="passo-numero">02</span>
             <h3>Mande o link</h3>
-            <p>Até 4 pessoas entram pelo navegador, no computador ou no celular, para assistir.</p>
+            <p>Até 25 pessoas entram pelo navegador, no computador ou no celular, para assistir.</p>
           </article>
           <article class="passo">
             <span class="passo-numero">03</span>
@@ -242,7 +247,10 @@
           <article class="passo">
             <span class="passo-numero">04</span>
             <h3>Escolha quem assistir</h3>
-            <p>Até 5 pessoas podem transmitir juntas. Clique em quem quiser abrir — ótimo para o 4G.</p>
+            <p>
+              Até 5 pessoas transmitem juntas. No computador o vídeo abre sozinho; no celular ou
+              4G, é só clicar em quem quiser assistir.
+            </p>
           </article>
         </div>
       </section>
@@ -265,10 +273,11 @@
             </p>
           </div>
           <div class="limite">
-            <h3>Sem TURN por padrão</h3>
+            <h3>TURN público de reserva</h3>
             <p>
-              Cerca de 10 a 15% das redes (CGNAT, 4G, firewall rígido) podem não conectar direto.
-              O diagnóstico mostra quando isso acontece.
+              Se a conexão direta falhar (CGNAT, 4G, firewall rígido), o app tenta um TURN
+              público gratuito. Se esse relay estiver fora do ar, essas redes não conectam. O
+              diagnóstico mostra qual rota foi usada.
             </p>
           </div>
           <div class="limite">
@@ -278,11 +287,26 @@
               computador.
             </p>
           </div>
+          <div class="limite">
+            <h3>Uma cópia por espectador</h3>
+            <p>
+              Quem transmite envia o vídeo para cada pessoa que está assistindo. Com muita gente
+              na mesma transmissão, o upload e a CPU de quem transmite pesam — e o navegador
+              reduz a qualidade sozinho quando precisa.
+            </p>
+          </div>
+          <div class="limite">
+            <h3>O link é a única proteção</h3>
+            <p>
+              Não existe senha além do código da sala: quem tem o link entra, até o limite
+              definido pelo dono. Não compartilhe fora do grupo.
+            </p>
+          </div>
         </div>
       </section>
 
       <footer class="rodape">
-        <span>Tela P2P · protótipo</span>
+        <span>Tela P2P · beta</span>
         <span>Sem áudio · sem chat · só compartilhamento de tela</span>
       </footer>
     </main>

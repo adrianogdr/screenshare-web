@@ -1,7 +1,7 @@
 {
   "name": "Tela P2P",
   "short_name": "Tela P2P",
-  "description": "Compartilhe sua tela com ate 4 pessoas pelo navegador. Sem instalar, sem conta.",
+  "description": "Compartilhe sua tela com até 25 pessoas pelo navegador. Sem instalar, sem conta.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

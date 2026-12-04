@@ -1662,7 +1662,7 @@ async function garantirLinkExterno() {
   } catch (erro) {
     console.warn('[app] falha ao iniciar túnel público', erro)
     toast(
-      'Não foi possível gerar o link público automaticamente. Use o tunel-4g.bat ou publique a pasta dist/.',
+      'Não foi possível gerar o link público automaticamente. Use a opção 3 do tela-p2p.bat ou publique a pasta dist/.',
       'erro',
       5500
     )

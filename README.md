@@ -1,15 +1,16 @@
 # Tela P2P
 
-Compartilhamento de tela pelo navegador para até **5 pessoas** (1 transmitindo + 4 assistindo),
-sem conta, sem instalação e sem servidor próprio.
+Compartilhamento de tela pelo navegador para até **25 pessoas** na mesma sala, com até
+**5 transmissões simultâneas**, sem conta, sem instalação e sem servidor próprio.
 
-- Vídeo **P2P** (WebRTC). O vídeo sai de um navegador e vai direto para o outro.
+- Vídeo **P2P** (WebRTC). O vídeo sai de um navegador e vai direto para o outro; quando a
+  rede bloqueia a conexão direta, o app tenta um TURN público de reserva.
 - A página é **estática**: pode ficar no Netlify, Cloudflare Pages ou GitHub Pages.
 - A sinalização usa **relays públicos Nostr** via [Trystero](https://github.com/dmotz/trystero).
 - **Somente tela**: sem áudio, sem microfone, sem chat.
 - **720p30** ou **1080p30**, com 30 fps travado. Sem 60 fps.
-- Qualquer participante pode transmitir, mas **um por vez**. Quando o transmissor para, o
-  botão libera para os outros.
+- Qualquer participante pode transmitir, até **5 ao mesmo tempo**. Quem criou a sala define
+  o limite de pessoas, pode encerrar a transmissão de alguém e trocar a qualidade.
 
 ## Como rodar
 
@@ -27,9 +28,9 @@ Abra o endereço mostrado no terminal (normalmente `http://localhost:5173`).
 > o navegador bloqueia o módulo por segurança e a página aparece como HTML puro, sem estilo
 > e sem funcionar. Sempre use o servidor (`npm run dev` ou `npm run preview`).
 >
-> No Windows, dê duplo clique em `testar.bat`: ele inicia o servidor e já abre o navegador
-> em `http://localhost:5173`, posicionado no monitor secundário. Para encerrar, feche a
-> janela minimizada do servidor.
+> No Windows, dê duplo clique em `tela-p2p.bat` e escolha a opção 1 (desenvolvimento): ele
+> inicia o servidor e abre o navegador no monitor secundário. Para encerrar, use a opção 6
+> do launcher ou feche a janela minimizada do servidor.
 
 Para gerar a versão de produção:
 
@@ -57,7 +58,7 @@ de mídia a **contextos seguros** (HTTPS ou `localhost`). Na prática:
 `localhost` só funciona no próprio computador, e o IP da LAN só funciona na mesma Wi-Fi.
 Para o celular no 4G, use um túnel HTTPS.
 
-No Windows, dê duplo clique em **`tunel-4g.bat`**:
+No Windows, dê duplo clique em **`tela-p2p.bat`** e escolha a **opção 3** (túnel HTTPS):
 
 1. Ele inicia o Vite (se ainda não estiver rodando).
 2. Ele descobre sozinho o endereço público `https://........trycloudflare.com`, copia esse
@@ -85,7 +86,8 @@ O build usa `base: './'`, então funciona tanto na raiz do domínio quanto em su
 (por exemplo, `usuario.github.io/repositorio/`).
 
 - **Netlify / Cloudflare Pages**: comando `npm run build`, pasta de publicação `dist`.
-- **GitHub Pages**: publique o conteúdo de `dist/` na branch de Pages.
+- **GitHub Pages**: o workflow em `.github/workflows/deploy.yml` roda `npm ci` e
+  `npm run build` e publica `dist/` a cada push na `main`.
 - **Qualquer hospedagem estática**: copie `dist/` para o servidor.
 
 Não há backend, banco, variável secreta obrigatória nem função serverless.
@@ -98,8 +100,9 @@ tela inicial. Alguns navegadores só oferecem instalação completa com ícones 
 
 1. Ao criar uma sala, o app gera um código de 8 caracteres e um link `?sala=CODIGO`.
 2. Quem abre o link entra na mesma sala. O código é o único segredo: quem tem o link entra.
-3. O estado da sala (`transmissao`) é compartilhado via Trystero e define **quem** está
-   transmitindo, o nome e a qualidade. A disputa é resolvida por última-escrita-vence.
+3. Cada pessoa anuncia a própria transmissão em um estado por usuário (`transmissao`) via
+   Trystero; o estado da sala (`sala`) guarda apenas dono e limite. A disputa é resolvida
+   por última-escrita-vence.
 4. Quem vai transmitir escolhe a tela/janela no picker do navegador. A captura acontece
    **antes** de assumir a sala; se a pessoa cancelar, ninguém fica travado.
 5. O stream é anunciado aos peers e o vídeo aparece no palco de todos.
@@ -115,16 +118,16 @@ com duas abas.
   download não multiplica sem controle.
 - **Tipo de conteúdo**: “Texto” prioriza nitidez (`detail` + `maintain-resolution`), “Jogo”
   prioriza fluidez (`motion` + `maintain-framerate`). Dá para trocar antes de transmitir.
-- **Bitrate pela captura real**: o teto é calculado dos pixels que o navegador realmente
-  entregou, não do preset. Um notebook 1366×768 no preset 1080p envia ~4 Mbps, não 8. A
-  captura também é forçada a dimensões pares (H.264/hardware recusam ímpar).
+- **Bitrate é teto por preset**: 720p = até 3 Mbps e 1080p = até 6 Mbps por espectador. Não
+  é calculado pela resolução real; o navegador envia menos se a rede ou a CPU apertarem.
+  A captura também é forçada a dimensões pares (H.264/hardware recusam ímpar).
 - **Upload do transmissor**: o navegador codifica e envia uma cópia para cada espectador.
-  Com 4 espectadores, 720p pode chegar a ~16 Mbps e 1080p a ~32 Mbps de upload. A CPU
-  também pesa: 1080p30 para 4 pessoas pode limitar o encode. O diagnóstico mostra
-  `CPU`/`Banda` quando o navegador reduz a qualidade.
-- **Sem TURN por padrão.** Redes com CGNAT ou NAT simétrico podem não fechar a conexão.
-  Nesse caso o app avisa “não foi possível conectar”. A solução é configurar um TURN
-  (veja abaixo). Cerca de 10–15% das combinações de rede podem precisar disso.
+  Com 4 espectadores, 720p pode chegar a ~12 Mbps e 1080p a ~24 Mbps de upload. Com 25 na
+  sala o teto teórico passa de 70 Mbps — na prática a rede e a CPU limitam bem antes. O
+  diagnóstico mostra `CPU`/`Banda` quando o navegador reduz a qualidade.
+- **TURN público de reserva.** O app já traz um TURN gratuito (openrelay) para redes com
+  CGNAT ou NAT simétrico. Se esse relay estiver fora do ar, essas redes não conectam —
+  nesse caso, configure um TURN próprio (veja abaixo).
 - **Relays públicos** podem ficar lentos ou fora do ar. O diagnóstico mostra quantos
   relays de sinalização estão conectados. Se ficar em “sem sinalização”, troque de rede
   ou tente novamente mais tarde.
@@ -138,10 +141,11 @@ com duas abas.
   os tópicos da sala, mas não o vídeo. O código da sala deve ser compartilhado em canal
   privado.
 
-## TURN opcional
+## TURN próprio (opcional)
 
-Sem TURN, o app tenta conexão direta. Para redes restritivas, crie um TURN (por exemplo,
-coturn, Metered, Twilio) e configure antes do build:
+O app já inclui um TURN público gratuito (openrelay) como reserva. Para redes muito
+restritivas, ou se esse relay estiver fora do ar, crie um TURN seu (por exemplo, coturn,
+Metered, Twilio) e configure antes do build — ele **substitui** o TURN padrão:
 
 ```bash
 # .env.local
