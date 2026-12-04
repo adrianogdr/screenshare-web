@@ -763,6 +763,19 @@ input[type="text"]:focus {
   border-color: rgba(255, 92, 92, 0.6);
 }
 
+/* Encerrar transmissão: amarelo de atenção, para não competir com o vermelho
+   de "Expulsar". Mesma estrutura de tons do perigo, trocando o matiz. */
+.btn-aviso {
+  background: rgba(255, 204, 102, 0.12);
+  border-color: rgba(255, 204, 102, 0.4);
+  color: #ffe0a3;
+}
+
+.btn-aviso:hover:not(:disabled) {
+  background: rgba(255, 204, 102, 0.2);
+  border-color: rgba(255, 204, 102, 0.6);
+}
+
 .btn-largo {
   width: 100%;
 }

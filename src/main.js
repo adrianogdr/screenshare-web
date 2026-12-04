@@ -822,7 +822,10 @@ function renderParticipantes(lista, total, max) {
       if (transmissor.souEu || sala.souDono) {
         const btnParar = document.createElement('button')
         btnParar.type = 'button'
-        btnParar.className = 'btn btn-perigo participante-btn'
+        // "Parar" (minha transmissão) continua vermelho. "Encerrar" (transmissão
+        // de outra pessoa, ação do dono) fica amarelo para não confundir com
+        // "Expulsar", que é vermelho.
+        btnParar.className = `btn participante-btn ${transmissor.souEu ? 'btn-perigo' : 'btn-aviso'}`
         btnParar.textContent = transmissor.souEu ? 'Parar' : 'Encerrar'
         btnParar.addEventListener('click', () => {
           if (transmissor.souEu) return pararTransmissao()
