@@ -40,6 +40,7 @@ const els = {
   telaEntrada: $('tela-entrada'),
   telaSala: $('tela-sala'),
 
+  // Entrada
   nome: $('nome'),
   codigoNovaSala: $('codigo-nova-sala'),
   inputCodigo: $('input-codigo'),
@@ -54,6 +55,7 @@ const els = {
   entradaDescricao: $('entrada-descricao'),
   entradaStatus: $('entrada-status'),
 
+  // Apoio / Pix
   btnApoiar: $('btn-apoiar'),
   entradaArea: $('entrada-area'),
   apoioEntrada: $('apoio'),
@@ -62,6 +64,7 @@ const els = {
   pixQrSala: $('pix-qr-sala'),
   pixQrGrande: $('pix-qr-grande'),
   pixCodigoEntrada: $('pix-codigo-entrada'),
+  pixCodigoSala: $('pix-codigo-sala'),
   pixCodigoModal: $('pix-codigo-modal'),
   btnCopiarPixEntrada: $('btn-copiar-pix-entrada'),
   btnCopiarPixSala: $('btn-copiar-pix-sala'),
@@ -72,28 +75,19 @@ const els = {
   btnFecharPix: $('btn-fechar-pix'),
   btnFecharPix2: $('btn-fechar-pix-2'),
 
+  // Header da sala
   marcaSala: $('marca-sala'),
   contadorParticipantes: $('contador-participantes'),
   statusSinalizacao: $('status-sinalizacao'),
   btnSair: $('btn-sair'),
-
-  chkAuto: $('chk-auto'),
-
-  galeria: $('galeria'),
-  galeriaVazia: $('galeria-vazia'),
-  placeholderTitulo: $('placeholder-titulo'),
-  placeholderTexto: $('placeholder-texto'),
-  palcoStats: $('palco-stats'),
-
-  avisos: $('avisos'),
+  btnConfigSala: $('btn-config-sala'),
+  popoverConfigSala: $('popover-config-sala'),
+  chkAutoSala: $('chk-auto-sala'),
 
   preset720: $('preset-720'),
   preset1080: $('preset-1080'),
-  presetDetalhe: $('preset-detalhe'),
   conteudoTexto: $('conteudo-texto'),
   conteudoJogo: $('conteudo-jogo'),
-  conteudoDetalhe: $('conteudo-detalhe'),
-  transmitirControles: $('transmitir-controles'),
   btnTransmitirTela: $('btn-transmitir-tela'),
   btnTransmitirJanela: $('btn-transmitir-janela'),
   painelTransmitindo: $('painel-transmitindo'),
@@ -102,12 +96,31 @@ const els = {
   painelOcupado: $('painel-ocupado'),
   avisoCaptura: $('aviso-captura'),
 
+  // Palco
+  avisos: $('avisos'),
+  galeria: $('galeria'),
+  palcoStatsLabel: $('palco-stats-label'),
+  btnDiagnostico: $('btn-diagnostico'),
+  diagnosticoConteudo: $('diagnostico-conteudo'),
+  diagResumoTopo: $('diag-resumo-topo'),
+
+  // Diagnóstico
+  diagSuaCaptura: $('diag-sua-captura'),
+  diagConexoes: $('diag-conexoes'),
+  diagSinalizacao: $('diag-sinalizacao'),
+  diagRota: $('diag-rota'),
+  diagTabelaCorpo: $('diag-tabela-corpo'),
+  diagRelays: $('diag-relays'),
+  diagAtualizado: $('diag-atualizado'),
+
+  // Sidebar
   participantesContagem: $('participantes-contagem'),
   listaParticipantes: $('lista-participantes'),
   donoAviso: $('dono-aviso'),
   participantesVazio: $('participantes-vazio'),
   vagasDono: $('vagas-dono'),
   selVagas: $('sel-vagas'),
+  chkAuto: $('chk-auto'),
 
   linkSala: $('link-sala'),
   avisoLinkLocal: $('aviso-link-local'),
@@ -116,15 +129,14 @@ const els = {
   codigoRodape: $('codigo-rodape'),
   btnCompartilhar: $('btn-compartilhar'),
 
+  // Modais
   modalSalaCheia: $('modal-sala-cheia'),
   btnVoltarCheia: $('btn-voltar-cheia'),
-  modalIcone: $('modal-icone'),
   modalTitulo: $('modal-titulo'),
   modalTexto: $('modal-texto'),
 
   modalTermos: $('modal-termos'),
   termosCorpo: $('termos-corpo'),
-  termosAceite: $('termos-aceite'),
   termosErro: $('termos-erro'),
   chkTermos: $('chk-termos'),
   btnAceitarTermos: $('btn-aceitar-termos'),
@@ -135,7 +147,6 @@ const els = {
   linkTermosRodape: $('link-termos-rodape'),
   linkPrivacidadeRodape: $('link-privacidade-rodape'),
 
-  // Modal de aviso de IP
   modalIp: $('modal-ip'),
   modalIpCorpo: $('modal-ip-corpo'),
   btnEntendiIp: $('btn-entendi-ip'),
@@ -690,8 +701,8 @@ function mostrarSala() {
   els.statusSinalizacao.classList.remove('ok', 'ruim')
 
   limparAvisos()
-  els.palcoStats.textContent = 'Sem vídeo'
-  els.palcoStats.classList.remove('perda')
+  els.palcoStatsLabel.textContent = 'Sem vídeo'
+  els.palcoStatsLabel.classList.remove('perda')
 
   if (!podeTransmitir) {
     els.avisoCaptura.hidden = false
@@ -754,10 +765,18 @@ async function sairDaSala({ silencioso = false } = {}) {
 function renderParticipantes(lista, total, max) {
   if (!sala) return
 
-  els.contadorParticipantes.textContent = `${total}/${max}`
-  els.participantesContagem.textContent = String(total)
-  els.participantesVazio.hidden = total > 1
-  els.donoAviso.hidden = !sala.souDono
+  if (els.contadorParticipantes) {
+    els.contadorParticipantes.textContent = `${total}/${max}`
+  }
+  if (els.participantesContagem) {
+    els.participantesContagem.textContent = String(total)
+  }
+  if (els.participantesVazio) {
+    els.participantesVazio.hidden = total > 1
+  }
+  if (els.donoAviso) {
+    els.donoAviso.hidden = !sala.souDono
+  }
 
   // Limite de pessoas (só o dono vê e altera)
   if (els.vagasDono && els.selVagas) {
@@ -765,6 +784,7 @@ function renderParticipantes(lista, total, max) {
     els.selVagas.value = String(sala.limite)
   }
 
+  if (!els.listaParticipantes) return
   els.listaParticipantes.replaceChildren()
 
   // Quem está assistindo o quê (o nome vem do estado de perfil sincronizado).
@@ -775,45 +795,56 @@ function renderParticipantes(lista, total, max) {
 
   for (const participante of lista) {
     const item = document.createElement('li')
-    item.className = 'participante'
+    item.className = 'participant-item'
 
+    // Avatar
     const avatar = document.createElement('span')
-    avatar.className = 'avatar'
+    avatar.className = 'participant-avatar'
     avatar.style.background = corDoId(participante.id)
     avatar.textContent = iniciais(participante.nome)
     avatar.setAttribute('aria-hidden', 'true')
 
+    // Info
     const info = document.createElement('div')
-    info.className = 'participante-info'
+    info.className = 'participant-info'
+
+    const nomeRow = document.createElement('div')
+    nomeRow.className = 'participant-name-row'
 
     const nome = document.createElement('span')
-    nome.className = 'participante-nome'
+    nome.className = 'participant-name'
     nome.textContent = participante.nome
 
-    const meta = document.createElement('div')
-    meta.className = 'participante-meta'
+    const badges = document.createElement('div')
+    badges.className = 'participant-badges'
+    badges.style.display = 'flex'
+    badges.style.gap = '4px'
+    badges.style.alignItems = 'center'
+    badges.style.flexWrap = 'wrap'
 
     if (participante.eu) {
       const badge = document.createElement('span')
-      badge.className = 'badge-voce'
+      badge.className = 'badge badge-you'
       badge.textContent = 'você'
-      nome.append(' ', badge)
+      badges.append(badge)
     }
 
     if (participante.dono) {
       const badge = document.createElement('span')
-      badge.className = 'badge-dono'
+      badge.className = 'badge badge-owner'
       badge.textContent = 'dono'
-      nome.append(' ', badge)
+      badges.append(badge)
     }
 
     if (participante.transmitindo) {
       const badge = document.createElement('span')
-      badge.className = 'badge-live'
+      badge.className = 'badge badge-live'
       const ponto = document.createElement('span')
       ponto.className = 'ponto-vivo'
+      ponto.style.width = '5px'
+      ponto.style.height = '5px'
       badge.append(ponto, document.createTextNode('transmitindo'))
-      meta.append(badge)
+      badges.append(badge)
 
       // Quantas pessoas estão assistindo essa transmissão agora.
       const espectadores = lista.filter(
@@ -821,105 +852,120 @@ function renderParticipantes(lista, total, max) {
       )
       if (espectadores.length) {
         const ver = document.createElement('span')
-        ver.className = 'participante-assistindo'
+        ver.className = 'participant-watching'
         ver.textContent = `${espectadores.length} assistindo`
         ver.title = `Assistindo: ${espectadores.map((p) => p.nome).join(', ')}`
-        meta.append(ver)
+        badges.append(ver)
       }
     } else {
       const vendo = assistindoPor.get(participante.id) || []
-      const texto = document.createElement('span')
       if (vendo.length) {
         const nomes = vendo.map(nomeCurto)
-        texto.className = 'participante-assistindo'
+        const texto = document.createElement('span')
+        texto.className = 'participant-watching'
         texto.textContent = `assistindo ${nomes[0]}${nomes.length > 1 ? ` +${nomes.length - 1}` : ''}`
         texto.title = `Assistindo: ${nomes.join(', ')}`
+        badges.append(texto)
       } else {
+        const texto = document.createElement('span')
         texto.textContent = 'na sala'
+        texto.style.color = 'var(--color-on-surface-variant)'
+        texto.style.fontSize = 'var(--text-body-sm)'
+        badges.append(texto)
       }
-      meta.append(texto)
     }
 
-    info.append(nome, meta)
+    // Nome + badges
+    const nameWrapper = document.createElement('div')
+    nameWrapper.style.display = 'flex'
+    nameWrapper.style.alignItems = 'center'
+    nameWrapper.style.gap = '8px'
+    nameWrapper.style.flexWrap = 'wrap'
+    nameWrapper.append(nome, badges)
+
+    // Meta info (qualidade)
+    const meta = document.createElement('div')
+    meta.className = 'participant-meta'
+    const transmissor = sala.transmissores.find(({ userId }) => userId === participante.id)
+    if (transmissor) {
+      const metaText = document.createElement('span')
+      metaText.className = 'participant-meta-text'
+      metaText.style.fontFamily = 'var(--font-mono)'
+      metaText.style.fontSize = 'var(--text-mono-sm)'
+      metaText.style.color = 'var(--color-on-surface-variant)'
+      metaText.textContent = `${PRESETS[transmissor.qualidade]?.rotulo || transmissor.qualidade} · 30 fps · ${CONTEUDOS[transmissor.conteudo]?.rotulo || transmissor.conteudo}`
+      meta.append(metaText)
+    } else if (!participante.transmitindo && !participante.eu) {
+      meta.textContent = 'na sala'
+      meta.style.color = 'var(--color-on-surface-variant)'
+      meta.style.fontSize = 'var(--text-body-sm)'
+    }
+
+    info.append(nameWrapper, meta)
     item.append(avatar, info)
 
-    const transmissor = sala.transmissores.find(({ userId }) => userId === participante.id)
+    // Actions (dono da sala)
     const podeExpulsar = sala.souDono && !participante.eu && !participante.dono
 
-    // O seletor de qualidade fica à direita do nome (linha de cima), no lugar
-    // onde antes ficava o botão Expulsar.
-    if (transmissor && sala.souDono && !transmissor.souEu) {
-      const selQualidade = document.createElement('select')
-      selQualidade.className = 'participante-qualidade'
-      selQualidade.title = 'Alterar qualidade da transmissão'
-      for (const [id, preset] of Object.entries(PRESETS)) {
-        const opt = document.createElement('option')
-        opt.value = id
-        opt.textContent = preset.rotulo
-        selQualidade.append(opt)
+    const actions = document.createElement('div')
+    actions.className = 'participant-actions'
+    actions.style.display = 'flex'
+    actions.style.gap = '4px'
+    actions.style.flexWrap = 'wrap'
+    actions.style.marginLeft = 'auto'
+
+    if (transmissor) {
+      // Pause/Play button
+      const aberto = estaAbertoNaTela(transmissor)
+      const btnPause = document.createElement('button')
+      btnPause.type = 'button'
+      btnPause.className = 'btn btn-secondary btn-sm participant-btn'
+      btnPause.title = aberto ? 'Pausar vídeo' : 'Assistir'
+      btnPause.setAttribute('aria-label', aberto ? 'Pausar vídeo' : 'Assistir')
+      btnPause.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${aberto ? 'pause' : 'play_arrow'}</span>`
+      if (!transmissor.souEu) {
+        btnPause.style.padding = '0 8px'
+        btnPause.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${aberto ? 'pause' : 'play_arrow'}</span>`
+      } else {
+        btnPause.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${aberto ? 'pause' : 'play_arrow'}</span>`
       }
-      selQualidade.value = transmissor.qualidade
-      selQualidade.addEventListener('change', () => {
-        sala?.mudarQualidadeDe(transmissor.userId, selQualidade.value)
-      })
-      item.append(selQualidade)
+      btnPause.addEventListener('click', () => alternarTransmissor(transmissor))
+      actions.append(btnPause)
+
+      // Stop/Encerrar button
+      if (transmissor.souEu || sala.souDono) {
+        const btnStop = document.createElement('button')
+        btnStop.type = 'button'
+        btnStop.className = `btn participant-btn btn-sm ${transmissor.souEu ? 'btn-danger' : 'btn-warning'}`
+        btnStop.textContent = transmissor.souEu ? 'Parar' : 'Encerrar'
+        btnStop.title = transmissor.souEu ? 'Parar transmissão' : 'Encerrar transmissão'
+        btnStop.addEventListener('click', () => {
+          if (transmissor.souEu) return pararTransmissao()
+          sala?.encerrarTransmissaoDe(transmissor.userId)
+          toast(`Você encerrou a transmissão de ${transmissor.nome}.`, 'sucesso')
+        })
+        actions.append(btnStop)
+      }
     }
 
-    // Ações do dono: expulsar participante (exceto ele mesmo)
-    let btnExpulsar = null
+    // Expulsar (dono da sala)
     if (podeExpulsar) {
-      btnExpulsar = document.createElement('button')
+      const btnExpulsar = document.createElement('button')
       btnExpulsar.type = 'button'
-      btnExpulsar.className = 'btn btn-perigo participante-btn btn-expulsar'
+      btnExpulsar.className = 'btn btn-danger btn-sm participant-btn'
       btnExpulsar.textContent = 'Expulsar'
       btnExpulsar.title = 'Remover esta pessoa da sala'
       btnExpulsar.addEventListener('click', () => {
         if (!confirm(`Remover ${participante.nome} da sala?`)) return
         sala.comando.send({ tipo: 'expulsar', alvo: participante.id, limite: sala.limite })
       })
+      actions.append(btnExpulsar)
     }
 
-    if (transmissor) {
-      const acoes = document.createElement('div')
-      acoes.className = 'participante-acoes'
-
-      const btnVer = document.createElement('button')
-      btnVer.type = 'button'
-      btnVer.className = 'btn btn-secundario participante-btn'
-      const aberto = estaAbertoNaTela(transmissor)
-      btnVer.textContent = transmissor.souEu
-        ? (aberto ? 'Ocultar prévia' : 'Ver prévia')
-        : (aberto ? 'Fechar vídeo' : 'Assistir')
-      btnVer.setAttribute('aria-pressed', String(aberto))
-      btnVer.addEventListener('click', () => alternarTransmissor(transmissor))
-      acoes.append(btnVer)
-
-      if (transmissor.souEu || sala.souDono) {
-        const btnParar = document.createElement('button')
-        btnParar.type = 'button'
-        // "Parar" (minha transmissão) continua vermelho. "Encerrar" (transmissão
-        // de outra pessoa, ação do dono) fica amarelo para não confundir com
-        // "Expulsar", que é vermelho.
-        btnParar.className = `btn participante-btn ${transmissor.souEu ? 'btn-perigo' : 'btn-aviso'}`
-        btnParar.textContent = transmissor.souEu ? 'Parar' : 'Encerrar'
-        btnParar.addEventListener('click', () => {
-          if (transmissor.souEu) return pararTransmissao()
-          sala?.encerrarTransmissaoDe(transmissor.userId)
-          toast(`Você encerrou a transmissão de ${transmissor.nome}.`, 'sucesso')
-          return undefined
-        })
-        acoes.append(btnParar)
-      }
-
-      // Expulsar ao lado de Encerrar, no fim da linha de ações.
-      if (btnExpulsar) acoes.append(btnExpulsar)
-
-      item.append(acoes)
-    } else if (btnExpulsar) {
-      // Quem não está transmitindo não tem linha de ações: Expulsar fica à
-      // direita, como antes.
-      item.append(btnExpulsar)
+    if (actions.children.length > 0) {
+      item.append(actions)
     }
+
     els.listaParticipantes.append(item)
   }
 }
@@ -932,11 +978,11 @@ function renderPresets() {
     const ativo = id === presetSelecionado
     botao.classList.toggle('ativo', ativo)
     botao.disabled = bloqueado
-    botao.setAttribute('aria-pressed', String(ativo))
+    botao.setAttribute('aria-checked', String(ativo))
   }
 
   const preset = PRESETS[presetSelecionado] || PRESETS[PRESET_PADRAO]
-  els.presetDetalhe.textContent = preset.detalhe
+  if (els.presetDetalhe) els.presetDetalhe.textContent = preset.detalhe
 
   for (const botao of [els.conteudoTexto, els.conteudoJogo]) {
     if (!botao) continue
@@ -944,7 +990,7 @@ function renderPresets() {
     const ativo = id === conteudoSelecionado
     botao.classList.toggle('ativo', ativo)
     botao.disabled = bloqueado
-    botao.setAttribute('aria-pressed', String(ativo))
+    botao.setAttribute('aria-checked', String(ativo))
   }
 
   const modo = CONTEUDOS[conteudoSelecionado] || CONTEUDOS[CONTEUDO_PADRAO]
@@ -1009,23 +1055,54 @@ function renderTransmissores() {
   const souTransmissor = sala.souTransmissor
   const lotado = !souTransmissor && lista.length >= MAX_TRANSMISSORES
 
-  // Painel de captura na lateral
-  els.painelTransmitindo.hidden = !souTransmissor
-  els.painelOcupado.hidden = !lotado
-  els.transmitirControles.hidden = souTransmissor || lotado || !podeTransmitir
-  els.avisoCaptura.hidden = podeTransmitir
+  // Painel de transmissão ativa / limite atingido
+  if (els.painelTransmitindo) {
+    els.painelTransmitindo.hidden = !souTransmissor
+  }
+  if (els.painelOcupado) {
+    els.painelOcupado.hidden = !lotado
+  }
+  const esconderBotoes = souTransmissor || lotado || !podeTransmitir
+  if (els.btnTransmitirTela) els.btnTransmitirTela.hidden = esconderBotoes
+  if (els.btnTransmitirJanela) els.btnTransmitirJanela.hidden = esconderBotoes
+  if (els.avisoCaptura) {
+    els.avisoCaptura.hidden = podeTransmitir
+  }
 
-  if (souTransmissor) {
+  if (souTransmissor && els.transmitindoDetalhe) {
     const rotulo = PRESETS[sala.presetAtual]?.rotulo || sala.presetAtual || '—'
     const modo = CONTEUDOS[sala.conteudoAtual]?.rotulo || ''
     els.transmitindoDetalhe.textContent = [rotulo, '30 fps', modo].filter(Boolean).join(' · ')
   }
 
-  renderPresets()
+  // Segmented controls: qualidade
+  if (els.preset720 && els.preset1080) {
+    const ativo720 = sala.presetAtual === '720p30'
+    els.preset720.setAttribute('aria-checked', String(ativo720))
+    els.preset1080.setAttribute('aria-checked', String(!ativo720))
+    els.preset720.classList.toggle('ativo', ativo720)
+    els.preset1080.classList.toggle('ativo', !ativo720)
+  }
 
-  // Checkbox de modo automático
+  // Segmented controls: conteúdo
+  if (els.conteudoTexto && els.conteudoJogo) {
+    const ativoTexto = sala.conteudoAtual === 'texto'
+    els.conteudoTexto.setAttribute('aria-checked', String(ativoTexto))
+    els.conteudoJogo.setAttribute('aria-checked', String(!ativoTexto))
+    els.conteudoTexto.classList.toggle('ativo', ativoTexto)
+    els.conteudoJogo.classList.toggle('ativo', !ativoTexto)
+  }
+
+  // Checkbox de modo automático (sidebar)
   if (els.chkAuto) {
     els.chkAuto.checked = Boolean(sala.meuPerfil.auto)
+  }
+  if (els.chkAutoSala) {
+    els.chkAutoSala.checked = Boolean(sala.meuPerfil.auto)
+  }
+
+  if (els.transmitirControles) {
+    els.transmitirControles.hidden = souTransmissor || lotado || !podeTransmitir
   }
 
   renderParticipantes(sala.listaParticipantes(), sala.totalParticipantes, sala.limite)
@@ -1039,70 +1116,69 @@ function rotuloTransmissao(qualidade, conteudo) {
   return [preset, modo].filter(Boolean).join(' · ')
 }
 
-function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
+function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo = false, stream = null }) {
   const el = document.createElement('article')
-  el.className = 'tile'
+  el.className = 'transmission-card'
   el.dataset.userId = userId
+  if (souEu) el.classList.add('previa')
 
+  const rotulo = rotuloTransmissao(qualidade, conteudo)
+
+  /* ---------------- Cabeçalho ---------------- */
   const cabecalho = document.createElement('header')
-  cabecalho.className = 'tile-cabecalho'
 
-  const titulo = document.createElement('div')
-  titulo.className = 'tile-nome'
+  const broadcasterInfo = document.createElement('div')
+  broadcasterInfo.className = 'broadcaster-info'
 
-  const ponto = document.createElement('span')
-  ponto.className = 'ponto-vivo'
+  const avatar = document.createElement('span')
+  avatar.className = 'broadcaster-avatar'
+  avatar.textContent = (nome || '?').charAt(0).toUpperCase()
+  avatar.style.background = corDoId(userId)
+  avatar.style.color = '#0b1017'
+
+  const broadcasterName = document.createElement('div')
+  broadcasterName.className = 'broadcaster-name'
 
   const nomeEl = document.createElement('span')
+  nomeEl.className = 'name'
   nomeEl.textContent = souEu ? 'Você (prévia)' : nome
 
-  const qualEl = document.createElement('span')
-  qualEl.className = 'tile-qualidade'
-  qualEl.textContent = rotuloTransmissao(qualidade, conteudo)
-
-  titulo.append(ponto, nomeEl, qualEl)
-
-  const tempoEl = document.createElement('span')
-  tempoEl.className = 'tile-tempo'
-  tempoEl.textContent = formatarDuracao(desde)
+  const meta = document.createElement('div')
+  meta.className = 'meta'
+  const liveBadge = document.createElement('span')
+  liveBadge.className = 'live-badge'
+  liveBadge.textContent = 'AO VIVO'
+  const metaTextEl = document.createElement('span')
+  metaTextEl.className = 'meta-text'
+  metaTextEl.textContent = `${rotulo} · 30 fps`
+  meta.append(liveBadge, metaTextEl)
+  broadcasterName.append(nomeEl, meta)
+  broadcasterInfo.append(avatar, broadcasterName)
 
   const acoes = document.createElement('div')
-  acoes.className = 'tile-acoes'
+  acoes.className = 'card-actions'
+
+  const routeBadge = document.createElement('span')
+  routeBadge.className = 'route-badge'
+  routeBadge.textContent = 'P2P direto'
 
   const maxBtn = document.createElement('button')
   maxBtn.type = 'button'
-  maxBtn.title = 'Expandir / Restaurar'
+  maxBtn.className = 'card-action-btn'
+  maxBtn.title = 'Expandir / restaurar'
   maxBtn.setAttribute('aria-label', 'Expandir ou restaurar vídeo')
-  maxBtn.innerHTML = svgIcone('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke-linecap="round" stroke-linejoin="round"/>')
+  maxBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">fullscreen</span>'
   maxBtn.addEventListener('click', () => {
     tileMaximizado = tileMaximizado === userId ? null : userId
     aplicarLayoutTiles()
   })
-  acoes.append(maxBtn)
-
-  let pipBtn = null
-  if (document.pictureInPictureEnabled) {
-    pipBtn = document.createElement('button')
-    pipBtn.type = 'button'
-    pipBtn.title = 'Janela flutuante (PiP)'
-    pipBtn.setAttribute('aria-label', 'Abrir em janela flutuante')
-    pipBtn.innerHTML = svgIcone('<rect x="3" y="4" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor"/>')
-    acoes.append(pipBtn)
-  }
-
-  const fsBtn = document.createElement('button')
-  fsBtn.type = 'button'
-  fsBtn.title = 'Tela cheia'
-  fsBtn.setAttribute('aria-label', 'Abrir em tela cheia')
-  fsBtn.innerHTML = svgIcone('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke-linecap="round" stroke-linejoin="round"/>')
-  acoes.append(fsBtn)
 
   const fecharBtn = document.createElement('button')
   fecharBtn.type = 'button'
-  fecharBtn.className = 'btn-fechar-tile'
+  fecharBtn.className = 'card-action-btn'
   fecharBtn.title = souEu ? 'Ocultar prévia' : 'Fechar vídeo'
   fecharBtn.setAttribute('aria-label', souEu ? 'Ocultar prévia' : 'Fechar vídeo')
-  fecharBtn.innerHTML = svgIcone('<path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/>')
+  fecharBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">close</span>'
   fecharBtn.addEventListener('click', () => {
     const atual = sala?.transmissores.find((t) => t.userId === userId)
     if (atual) {
@@ -1115,43 +1191,106 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
       sala?.alternarVista(userId, false)
     }
   })
-  acoes.append(fecharBtn)
 
-  cabecalho.append(titulo, tempoEl, acoes)
+  acoes.append(routeBadge, maxBtn, fecharBtn)
+  cabecalho.append(broadcasterInfo, acoes)
 
+  /* ---------------- Corpo ---------------- */
   const corpo = document.createElement('div')
-  corpo.className = 'tile-corpo'
+  corpo.className = 'card-body'
+
+  // Estado: clique para assistir
+  const watchBtn = document.createElement('button')
+  watchBtn.type = 'button'
+  watchBtn.className = 'watch-btn'
+  watchBtn.hidden = assistindo
+  watchBtn.innerHTML = `
+    <span class="play-circle">
+      <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+    </span>
+    <div class="watch-btn-content">
+      <h2>Clique para assistir a tela de ${nome}</h2>
+      <p>${rotulo} · 30 fps. Clique aqui para iniciar o vídeo quando quiser.</p>
+    </div>
+    <span class="watch-btn-footer">
+      <span class="material-symbols-outlined" aria-hidden="true">touch_app</span>
+      <span>Começar a assistir</span>
+    </span>
+  `
+  watchBtn.addEventListener('click', () => {
+    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
+    if (transmissor) alternarTransmissor(transmissor)
+  })
+
+  // Estado: assistindo
+  const watchingView = document.createElement('div')
+  watchingView.className = 'watching-view'
+  watchingView.hidden = !assistindo
+
+  const videoWrapper = document.createElement('div')
+  videoWrapper.className = 'video-wrapper'
 
   const video = document.createElement('video')
   video.autoplay = true
-  video.playsInline = true
   video.muted = true
+  video.playsInline = true
+  video.setAttribute('playsinline', '')
+  video.setAttribute('disablepictureinpicture', '')
 
-  const aguardando = document.createElement('div')
-  aguardando.className = 'tile-aguardando'
-  const spinner = document.createElement('span')
-  spinner.className = 'spinner'
-  spinner.setAttribute('aria-hidden', 'true')
-  const msgAguardando = document.createElement('span')
-  msgAguardando.textContent = `Conectando ao vídeo de ${nome}…`
-  aguardando.append(spinner, msgAguardando)
+  const badge = document.createElement('span')
+  badge.className = 'watching-badge'
+  badge.textContent = souEu ? 'Sua prévia' : `Assistindo ${nome}`
 
-  const playOverlay = document.createElement('button')
-  playOverlay.type = 'button'
-  playOverlay.className = 'tile-play-overlay'
-  playOverlay.hidden = true
-  playOverlay.textContent = 'Toque para reproduzir'
+  const videoInfo = document.createElement('p')
+  videoInfo.className = 'video-info'
+  videoInfo.textContent = `${rotulo} · 30 fps`
+
+  videoWrapper.append(video, badge, videoInfo)
+
+  const controlsBar = document.createElement('div')
+  controlsBar.className = 'controls-bar'
+
+  const routeInfo = document.createElement('span')
+  routeInfo.className = 'route-info'
+  routeInfo.textContent = 'P2P direto'
+
+  const pauseBtn = document.createElement('button')
+  pauseBtn.type = 'button'
+  pauseBtn.className = 'pause-btn'
+  pauseBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">stop_circle</span><span>Parar de assistir</span>'
+  pauseBtn.addEventListener('click', () => {
+    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
+    if (transmissor) {
+      alternarTransmissor(transmissor)
+    } else if (souEu) {
+      verPropriaPrevia = false
+      renderTransmissores()
+      sincronizarGaleria()
+    }
+  })
+
+  controlsBar.append(routeInfo, pauseBtn)
+  watchingView.append(videoWrapper, controlsBar)
+
+  corpo.append(watchBtn, watchingView)
+  el.append(cabecalho, corpo)
 
   const tile = {
     userId,
     el,
     video,
+    videoWrapper,
+    watchBtn,
+    watchingView,
     nomeEl,
-    qualEl,
-    tempoEl,
+    metaTextEl,
+    routeBadge,
+    routeInfo,
+    badgeEl: badge,
+    videoInfoEl: videoInfo,
+    pauseBtn,
     maxBtn,
-    aguardando,
-    playOverlay,
+    fecharBtn,
     stream: null,
     timerReanexo: null,
     timerPlay: null,
@@ -1160,57 +1299,13 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
     desde: desde || Date.now()
   }
 
-  // Sempre que o navegador tiver um quadro pronto, tenta tocar de novo. Isso
-  // cobre o caso em que o primeiro play() foi interrompido durante a conexão.
-  const aoFicarPronto = () => {
-    if (tile.stream) tentarPlayTile(tile)
-  }
-  video.addEventListener('loadedmetadata', aoFicarPronto)
-  video.addEventListener('canplay', aoFicarPronto)
-  video.addEventListener('playing', () => {
-    tile.playOverlay.hidden = true
-  })
-
-  playOverlay.addEventListener('click', () => tentarPlayTile(tile))
-
-  if (pipBtn) {
-    pipBtn.addEventListener('click', async () => {
-      try {
-        if (document.pictureInPictureElement === video) {
-          await document.exitPictureInPicture()
-        } else if (video.requestPictureInPicture) {
-          await video.requestPictureInPicture()
-        }
-      } catch {
-        toast('Janela flutuante não está disponível agora.', 'aviso')
-      }
-    })
-  }
-
-  fsBtn.addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen()
-      } else if (el.requestFullscreen) {
-        await el.requestFullscreen()
-      } else if (video.webkitEnterFullscreen) {
-        video.webkitEnterFullscreen()
-      } else {
-        toast('Tela cheia não é suportada neste navegador.', 'aviso')
-      }
-    } catch {
-      toast('Não foi possível entrar em tela cheia.', 'erro')
-    }
-  })
-
-  corpo.append(video, aguardando, playOverlay)
-  el.append(cabecalho, corpo)
+  if (stream) atualizarStreamTile(tile, stream)
 
   return tile
 }
 
 async function tentarPlayTile(tile, tentativa = 0) {
-  if (!tile.stream) return
+  if (!tile?.stream || !tile.video) return
   const stream = tile.stream
 
   if (tile.timerPlay) {
@@ -1220,36 +1315,24 @@ async function tentarPlayTile(tile, tentativa = 0) {
 
   try {
     await tile.video.play()
-    tile.playOverlay.hidden = true
   } catch (erro) {
     if (tile.stream !== stream) return
-
-    // Autoplay bloqueado de verdade: só um toque resolve.
-    if (erro?.name === 'NotAllowedError') {
-      tile.playOverlay.hidden = false
-      return
-    }
-
-    // AbortError/NotSupportedError costumam ser passageiros (o stream acabou
-    // de ser anexado ou o navegador pausou o elemento). Tenta de novo antes
-    // de pedir um toque, para o card não ficar com "Toque para reproduzir"
-    // sem motivo quando a pessoa volta a transmitir.
+    // Autoplay bloqueado: o próprio controle nativo do vídeo resolve.
+    if (erro?.name === 'NotAllowedError') return
+    // AbortError/NotSupportedError costumam ser passageiros.
     if (tentativa < 4) {
       tile.timerPlay = setTimeout(() => {
         tile.timerPlay = null
         if (tile.stream === stream) tentarPlayTile(tile, tentativa + 1)
       }, 600)
-      return
     }
-
-    tile.playOverlay.hidden = false
   }
 }
 
 function atualizarStreamTile(tile, stream) {
+  if (!tile?.video) return
+
   if (tile.stream === stream && tile.video.srcObject === stream) {
-    // Mesmo stream, mas o elemento pode ter sido pausado pelo navegador
-    // (troca de aba, conexão lenta). Retoma sem reanexar.
     if (stream && tile.video.paused) tentarPlayTile(tile)
     return
   }
@@ -1264,31 +1347,29 @@ function atualizarStreamTile(tile, stream) {
   }
 
   tile.stream = stream
+
   if (stream) {
     if (tile.video.srcObject !== stream) {
       tile.video.srcObject = stream
-      // Se o vídeo foi fechado e reaberto, o decoder pode ficar esperando um
-      // keyframe. Reanexar o stream depois de um tempo força o navegador a
-      // pedir um quadro novo em vez de ficar na tela preta.
+      // Se o decoder ficar esperando keyframe, reanexar força um quadro novo.
       agendarReanexoSePreto(tile, stream)
     }
+
     const track = stream.getVideoTracks?.()[0]
     if (track) {
-      // O envio pode estar pausado no transmissor (track "muda"). Quando ele
-      // volta, garante que o elemento continue tocando.
       const aoVoltar = () => tentarPlayTile(tile)
       track.addEventListener('unmute', aoVoltar)
       tile.limparUnmute = () => track.removeEventListener('unmute', aoVoltar)
     }
-    tile.video.muted = true
-    tile.video.hidden = false
-    tile.aguardando.hidden = true
+
     tentarPlayTile(tile)
   } else {
+    try {
+      tile.video.pause()
+    } catch {
+      /* ignore */
+    }
     tile.video.srcObject = null
-    tile.video.hidden = true
-    tile.aguardando.hidden = false
-    tile.playOverlay.hidden = true
   }
 }
 
@@ -1297,7 +1378,7 @@ function agendarReanexoSePreto(tile, stream) {
   tile.timerReanexo = setTimeout(() => {
     tile.timerReanexo = null
     if (tile.stream !== stream) return
-    if (!tile.video.srcObject) return
+    if (!tile.video?.srcObject) return
     if (tile.video.readyState >= 2) return
 
     tile.video.srcObject = null
@@ -1319,7 +1400,23 @@ function aplicarLayoutTiles() {
     const min = Boolean(tileMaximizado && !max)
     tile.el.classList.toggle('tile-max', max)
     tile.el.classList.toggle('tile-min', min)
-    tile.maxBtn.classList.toggle('ativo', max)
+    tile.maxBtn?.classList.toggle('ativo', max)
+  }
+}
+
+/**
+ * Alterna o card entre "clique para assistir" e "assistindo".
+ */
+function atualizarEstadoTile(tile, assistindo, stream) {
+  if (!tile) return
+
+  tile.watchBtn.hidden = assistindo
+  tile.watchingView.hidden = !assistindo
+
+  if (assistindo) {
+    atualizarStreamTile(tile, stream)
+  } else {
+    atualizarStreamTile(tile, null)
   }
 }
 
@@ -1339,16 +1436,12 @@ function removerTile(userId) {
     clearTimeout(tile.timerPlay)
     tile.timerPlay = null
   }
-  if (tile.timerTempo) {
-    clearInterval(tile.timerTempo)
-    tile.timerTempo = null
-  }
   try {
-    tile.video.pause()
+    tile.video?.pause()
   } catch {
     /* ignore */
   }
-  tile.video.srcObject = null
+  if (tile.video) tile.video.srcObject = null
   tile.el.remove()
   tiles.delete(userId)
 
@@ -1363,13 +1456,15 @@ function limparGaleria() {
     clearInterval(timerGaleria)
     timerGaleria = null
   }
-  if (els.galeria) els.galeria.classList.add('vazia')
-  if (els.galeriaVazia) els.galeriaVazia.hidden = false
+  if (els.galeria) {
+    els.galeria.classList.add('vazia')
+    els.galeria.classList.remove('single')
+  }
 }
 
 function atualizarTimersGaleria() {
   for (const tile of tiles.values()) {
-    tile.tempoEl.textContent = formatarDuracao(tile.desde)
+    if (tile.tempoEl) tile.tempoEl.textContent = formatarDuracao(tile.desde)
   }
 }
 
@@ -1377,64 +1472,90 @@ function sincronizarGaleria() {
   if (!sala) return
 
   const transmissores = sala.transmissores
-  const desejados = new Map()
+  const auto = sala.meuPerfil.auto
 
+  // Cria/atualiza cards para TODOS os transmissores (exceto própria prévia)
+  // O estado 'assistindo' determina se mostra vídeo ou click-to-watch
   for (const t of transmissores) {
-    if (!estaAbertoNaTela(t)) continue
-    const stream = t.souEu ? sala.streamLocal : streamsRemotos.get(t.userId)?.stream ?? null
-    desejados.set(t.userId, { ...t, stream })
-  }
+    if (t.souEu) continue // Própria prévia é controlada separadamente
 
-  // Caso um stream remoto tenha chegado antes do estado transmissao sincronizar
-  for (const [dono, info] of streamsRemotos) {
-    if (desejados.has(dono)) continue
-    if (!sala.devoVer(dono)) continue
-    desejados.set(dono, {
-      userId: dono,
-      souEu: false,
-      nome: info.nome || sala.nomeDoUsuario(dono),
-      qualidade: info.qualidade || PRESET_PADRAO,
-      conteudo: info.conteudo || CONTEUDO_PADRAO,
-      desde: Date.now(),
-      stream: info.stream
-    })
-  }
+    const assistindo = estaAbertoNaTela(t)
+    const stream = assistindo ? streamsRemotos.get(t.userId)?.stream ?? null : null
 
-  for (const userId of [...tiles.keys()]) {
-    if (!desejados.has(userId)) removerTile(userId)
-  }
-
-  for (const [userId, dados] of desejados) {
-    let tile = tiles.get(userId)
+    let tile = tiles.get(t.userId)
     if (!tile) {
-      tile = criarTile(dados)
-      tiles.set(userId, tile)
+      // Cria novo card
+      const tile = criarTile({
+        userId: t.userId,
+        nome: t.nome,
+        qualidade: t.qualidade,
+        conteudo: t.conteudo,
+        souEu: false,
+        desde: t.desde,
+        assistindo,
+        stream
+      })
+      tiles.set(t.userId, tile)
       els.galeria.append(tile.el)
     } else {
-      tile.nomeEl.textContent = dados.souEu ? 'Você (prévia)' : dados.nome
-      tile.qualEl.textContent = rotuloTransmissao(dados.qualidade, dados.conteudo)
-      if (dados.desde) tile.desde = dados.desde
+      // Atualiza estado de assistindo
+      atualizarEstadoTile(tile, assistindo, streamsRemotos.get(t.userId)?.stream ?? null)
+      // Atualiza metadados
+      const rotulo = rotuloTransmissao(t.qualidade, t.conteudo)
+      tile.nomeEl.textContent = t.nome
+      tile.metaTextEl.textContent = `${rotulo} · 30 fps`
+      tile.videoInfoEl.textContent = `${rotulo} · 30 fps`
+      tile.badgeEl.textContent = `Assistindo ${t.nome}`
+      if (t.desde) tile.desde = t.desde
     }
-    atualizarStreamTile(tile, dados.stream)
   }
 
+  // Própria prévia (se estiver ativa)
+  if (verPropriaPrevia && sala.souTransmissor) {
+    const meuId = sala.eu?.userId
+    if (meuId) {
+      let tile = tiles.get(meuId)
+      if (!tile) {
+        const tile = criarTile({
+          userId: meuId,
+          nome: sala.nome,
+          qualidade: sala.presetAtual,
+          conteudo: sala.conteudoAtual,
+          souEu: true,
+          desde: Date.now(),
+          assistindo: true,
+          stream: sala.streamLocal
+        })
+        tiles.set(meuId, tile)
+        els.galeria.append(tile.el)
+      } else {
+        tile.nomeEl.textContent = 'Você (prévia)'
+        const rotulo = rotuloTransmissao(sala.presetAtual, sala.conteudoAtual)
+        tile.metaTextEl.textContent = `${rotulo} · 30 fps`
+        tile.videoInfoEl.textContent = `${rotulo} · 30 fps`
+        atualizarEstadoTile(tile, true, sala.streamLocal)
+      }
+    }
+  }
+
+  // Remove tiles de transmissores que saíram
+  const transmissorIds = new Set(transmissores.map(t => t.userId))
+  if (verPropriaPrevia && sala.souTransmissor) {
+    transmissorIds.add(sala.eu?.userId)
+  }
+  for (const userId of [...tiles.keys()]) {
+    if (!transmissorIds.has(userId)) {
+      removerTile(userId)
+    }
+  }
+
+  // Atualiza layout
   aplicarLayoutTiles()
 
   const temTiles = tiles.size > 0
-  els.galeria.classList.toggle('vazia', !temTiles)
-  els.galeria.classList.toggle('unico', tiles.size === 1)
-  els.galeriaVazia.hidden = temTiles
-
-  if (!temTiles) {
-    if (transmissores.length > 0) {
-      els.placeholderTitulo.textContent = 'Escolha quem você quer assistir'
-      els.placeholderTexto.textContent =
-        'Clique em um dos botões acima para abrir o vídeo. Assim você economiza banda e 4G.'
-    } else {
-      els.placeholderTitulo.textContent = 'Ninguém está transmitindo'
-      els.placeholderTexto.textContent =
-        'Até 5 pessoas podem transmitir ao mesmo tempo. Quando alguém começar, aparece aqui para você clicar e assistir.'
-    }
+  if (els.galeria) {
+    els.galeria.classList.toggle('vazia', !temTiles)
+    els.galeria.classList.toggle('single', tiles.size === 1)
   }
 
   if (temTiles && !timerGaleria) {
@@ -1447,9 +1568,9 @@ function sincronizarGaleria() {
 
 function atualizarStatsPalco(resumo) {
   if (!resumo) {
-    els.palcoStats.textContent = tiles.size > 0 ? 'aguardando estatísticas…' : 'Sem vídeo'
-    els.palcoStats.classList.remove('perda')
-    els.palcoStats.classList.remove('banda-baixa')
+    els.palcoStatsLabel.textContent = tiles.size > 0 ? 'aguardando estatísticas…' : 'Sem vídeo'
+    els.palcoStatsLabel.classList.remove('perda')
+    els.palcoStatsLabel.classList.remove('banda-baixa')
     return
   }
 
@@ -1470,10 +1591,10 @@ function atualizarStatsPalco(resumo) {
     partes.push(resumo.direcao === 'envio' ? 'enviando reduzido' : 'recebendo reduzido')
   }
 
-  els.palcoStats.textContent = partes.length ? partes.join(' · ') : 'Sem vídeo'
-  els.palcoStats.classList.toggle('perda', (resumo.perda ?? 0) >= 5)
-  els.palcoStats.classList.toggle('banda-baixa', resumo.limitacao === 'bandwidth' || Boolean(resumo.reduzido))
-  els.palcoStats.title = resumo.reduzido
+  els.palcoStatsLabel.textContent = partes.length ? partes.join(' · ') : 'Sem vídeo'
+  els.palcoStatsLabel.classList.toggle('perda', (resumo.perda ?? 0) >= 5)
+  els.palcoStatsLabel.classList.toggle('banda-baixa', resumo.limitacao === 'bandwidth' || Boolean(resumo.reduzido))
+  els.palcoStatsLabel.title = resumo.reduzido
     ? resumo.direcao === 'envio'
       ? `O encoder está enviando ${resumo.resolucao} em vez de ${resumo.captura || 'capturar a resolução do preset'}.`
       : 'O transmissor está enviando em resolução menor: o upload dele está limitado. Peça 720p ou menos viewers.'
@@ -1550,8 +1671,7 @@ async function pararTransmissao() {
 
 /* ============================== avisos ============================== */
 
-function criarAviso(chave, titulo, texto, tipo = '') {
-  if (avisosMostrados.has(chave)) return
+function criarAviso(chave, titulo, texto, tipo = '') {  if (avisosMostrados.has(chave)) return
   avisosMostrados.add(chave)
 
   const caixa = document.createElement('div')
@@ -1569,7 +1689,7 @@ function criarAviso(chave, titulo, texto, tipo = '') {
 
   const fechar = document.createElement('button')
   fechar.type = 'button'
-  fechar.className = 'aviso-fechar'
+  fechar.className = 'aviso-close'
   fechar.setAttribute('aria-label', 'Fechar aviso')
   fechar.textContent = '×'
   fechar.addEventListener('click', () => caixa.remove())
@@ -1937,6 +2057,7 @@ function configurarApoioPix() {
     if (alvo) alvo.innerHTML = svg
   }
   if (els.pixCodigoEntrada) els.pixCodigoEntrada.value = pixPayload
+  if (els.pixCodigoSala) els.pixCodigoSala.value = pixPayload
   if (els.pixCodigoModal) els.pixCodigoModal.value = pixPayload
   for (const bloco of [els.btnApoiar, els.apoioEntrada, els.cardApoio]) {
     if (bloco) bloco.hidden = false
@@ -2048,6 +2169,7 @@ function configurarEventos() {
   els.chkAuto.addEventListener('change', async () => {
     const ligado = els.chkAuto.checked
     salvarStorage(CHAVE_AUTO, ligado ? '1' : '0')
+    if (els.chkAutoSala) els.chkAutoSala.checked = ligado
     if (!sala) return
     try {
       await sala.definirAuto(ligado, ligado ? null : [...streamsRemotos.keys()])
@@ -2057,6 +2179,57 @@ function configurarEventos() {
       console.warn('[app] definirAuto falhou', erro)
     }
   })
+
+  // Config popover
+  if (els.btnConfigSala && els.popoverConfigSala) {
+    const fecharPopover = () => {
+      els.popoverConfigSala.hidden = true
+      els.btnConfigSala.setAttribute('aria-expanded', 'false')
+    }
+    els.btnConfigSala.addEventListener('click', (e) => {
+      e.stopPropagation()
+      const abrir = els.popoverConfigSala.hidden
+      els.popoverConfigSala.hidden = !abrir
+      els.btnConfigSala.setAttribute('aria-expanded', String(abrir))
+    })
+    document.addEventListener('click', (e) => {
+      if (els.popoverConfigSala.hidden) return
+      if (els.popoverConfigSala.contains(e.target)) return
+      if (els.btnConfigSala.contains(e.target)) return
+      fecharPopover()
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || els.popoverConfigSala.hidden) return
+      fecharPopover()
+      els.btnConfigSala.focus()
+    })
+  }
+
+  // Checkbox auto na popover
+  if (els.chkAutoSala) {
+    els.chkAutoSala.addEventListener('change', async () => {
+      const ligado = els.chkAutoSala.checked
+      salvarStorage(CHAVE_AUTO, ligado ? '1' : '0')
+      if (els.chkAuto) els.chkAuto.checked = ligado
+      if (!sala) return
+      try {
+        await sala.definirAuto(ligado, ligado ? null : [...streamsRemotos.keys()])
+        renderTransmissores()
+        sincronizarGaleria()
+      } catch (erro) {
+        console.warn('[app] definirAuto falhou', erro)
+      }
+    })
+  }
+
+  // Diagnostic accordion
+  if (els.btnDiagnostico && els.diagnosticoConteudo) {
+    els.btnDiagnostico.addEventListener('click', () => {
+      const aberto = els.btnDiagnostico.getAttribute('aria-expanded') === 'true'
+      els.btnDiagnostico.setAttribute('aria-expanded', String(!aberto))
+      els.diagnosticoConteudo.hidden = aberto
+    })
+  }
 
   els.btnCopiarCodigo.addEventListener('click', () => {
     if (sala) copiar(formatarCodigo(sala.codigo), 'Código copiado.')

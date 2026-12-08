@@ -1,0 +1,571 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b10">
+  <title>Tela P2P — Sala Ativa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#080b10',
+        'on-background': '#f1f5f9',
+        'surface': '#080b10',
+        'on-surface': '#f1f5f9',
+        'surface-container-low': '#0d1219',
+        'surface-container': '#111822',
+        'surface-container-high': '#161f2c',
+        'on-surface-variant': '#94a3b8',
+        'outline': '#64748b',
+        'outline-variant': '#1e293b',
+        'primary': '#b5f24b',
+        'on-primary': '#080b10',
+        'primary-container': '#1a2909',
+        'on-primary-container': '#b5f24b',
+        'secondary': '#161f2c',
+        'on-secondary': '#e2e8f0',
+        'accent-coral': '#f47272',
+        'on-accent-coral': '#080b10',
+        'success': '#4ade80',
+        'on-success': '#080b10',
+        'error': '#f87171',
+        'on-error': '#080b10',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .bg-grid-stage {
+      background-image:
+        linear-gradient(to right, rgba(30, 41, 59, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.22) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header -->
+    <header class="border-b border-outline-variant bg-surface-container-low">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+        <a href="#" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-container border border-primary text-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">desktop_windows</span>
+          </span>
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">TelaP2P</span>
+        </a>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-container border border-outline-variant">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2/25</span>
+          </span>
+
+          <!-- COMPONENT: badge-status -->
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-on-primary-container border border-outline-variant">
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm">5 relays</span>
+          </span>
+
+          <!-- Settings Gear + Popover -->
+          <div class="relative">
+            <button id="btn-config-sala" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Configurações de transmissão" aria-expanded="false" aria-controls="popover-config-sala" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            </button>
+
+            <div id="popover-config-sala" role="region" aria-label="Configurações de transmissão" class="hidden absolute right-0 top-full mt-2 w-80 rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md z-30 flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Preferências de visualização</span>
+              <label class="flex items-start gap-gutter-sm cursor-pointer">
+                <input id="chk-auto-desktop" type="checkbox" class="mt-0.5 rounded bg-surface-container border-outline-variant text-primary focus:ring-primary">
+                <span class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Abrir novas transmissões automaticamente</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Desligado por padrão para economizar banda e 4G</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded bg-surface-container border border-outline-variant text-on-secondary hover:bg-surface-container-high transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sair</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Secondary Stream Controls Bar -->
+      <div class="border-t border-outline-variant bg-surface">
+        <div class="max-w-[1440px] mx-auto px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-lg">
+            <!-- Quality Selector -->
+            <div class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">QUALIDADE</span>
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">720p</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">30 fps · 3 Mbps</span>
+                </button>
+                <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-primary-container border border-primary text-on-primary-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">1080p</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">30 fps · 6 Mbps</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Content Mode Selector -->
+            <div class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">CONTEÚDO</span>
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-primary-container border border-primary text-on-primary-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Texto</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm">nitidez</span>
+                </button>
+                <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Jogo</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm">fluidez</span>
+                </button>
+              </div>
+            </div>
+
+            
+          </div>
+
+          <!-- Primary Broadcast Actions -->
+          <div class="flex items-center gap-gutter-sm">
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-label px-gutter-md py-gutter-sm rounded hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-opacity duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">desktop_windows</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Transmitir tela inteira</span>
+            </button>
+
+            <button data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm bg-surface-container border border-outline-variant text-on-secondary font-label px-gutter-md py-gutter-sm rounded hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">web_asset</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Transmitir uma janela</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-md grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-gutter-md items-start">
+      <!-- Left Column: Video Stage + Diagnostics -->
+      <section class="flex flex-col gap-gutter-md">
+        <!-- Stage: 2 Simultaneous Transmission Cards -->
+        <div id="galeria" class="min-h-[480px] rounded-lg border border-outline-variant bg-surface bg-grid-stage p-gutter-md grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <!-- Stream 1: Chrome (Click-to-watch when auto-open is OFF) -->
+          <article id="stream-card-chrome" class="rounded-md border border-outline-variant bg-surface-container-low flex flex-col overflow-hidden">
+            <header class="px-gutter-md py-gutter-sm border-b border-outline-variant bg-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent-coral text-on-accent-coral font-label text-body-sm shrink-0">CH</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Chrome</span>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-primary-container border border-outline-variant">
+                  <span class="inline-block w-2 h-2 rounded-full bg-primary"></span>
+                  <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-primary-container">AO VIVO</span>
+                </span>
+              </div>
+
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high border border-outline-variant">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">P2P direto</span>
+              </span>
+            </header>
+
+            <!-- Click-to-Watch Interactive Area (Auto-open OFF) -->
+            <button id="btn-watch-stream" type="button" class="flex-1 min-h-[380px] w-full p-gutter-lg bg-surface bg-grid-stage flex flex-col items-center justify-center text-center gap-gutter-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary">
+                <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs max-w-xs">
+                <h1 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">
+                  Clique para assistir a tela de Chrome
+                </h1>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                  1080p · 30 fps · Texto. Clique aqui para iniciar o vídeo quando quiser.
+                </p>
+              </div>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-container border border-outline-variant text-on-secondary">
+                <span class="material-symbols-outlined text-body-md text-primary" aria-hidden="true">touch_app</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Começar a assistir</span>
+              </span>
+            </button>
+
+            <!-- Watching State (toggled on click) -->
+            <div id="stream-watching-view" class="hidden flex-1 min-h-[380px] bg-surface-container flex flex-col justify-between p-gutter-md gap-gutter-md">
+              <div class="flex-1 rounded border border-outline-variant bg-background bg-grid-stage flex flex-col items-center justify-center gap-gutter-sm p-gutter-md text-center">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-primary-container border border-primary text-on-primary-container">
+                  <span class="inline-block w-2 h-2 rounded-full bg-primary"></span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">Assistindo Chrome</span>
+                </span>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                  1920×1080 · 30 fps · Texto
+                </p>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">P2P direto · 1 ms RTT</span>
+                <button id="btn-pause-stream" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant text-on-secondary hover:border-primary">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">pause</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Pausar</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Stream 2: Adriano (Active Watching State) -->
+          <article id="stream-card-adriano" class="rounded-md border border-outline-variant bg-surface-container-low flex flex-col overflow-hidden">
+            <header class="px-gutter-md py-gutter-sm border-b border-outline-variant bg-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-success text-on-success font-label text-body-sm shrink-0">AD</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Adriano</span>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-primary-container border border-outline-variant">
+                  <span class="inline-block w-2 h-2 rounded-full bg-primary"></span>
+                  <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-primary-container">AO VIVO</span>
+                </span>
+              </div>
+
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high border border-outline-variant">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">P2P direto</span>
+              </span>
+            </header>
+
+            <!-- Click-to-Watch Interactive Area -->
+            <button id="btn-watch-stream-2" type="button" class="hidden flex-1 min-h-[380px] w-full p-gutter-lg bg-surface bg-grid-stage flex flex-col items-center justify-center text-center gap-gutter-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary">
+                <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs max-w-xs">
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">
+                  Clique para assistir a tela de Adriano
+                </h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                  720p · 30 fps · Jogo. Clique aqui para iniciar o vídeo quando quiser.
+                </p>
+              </div>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-container border border-outline-variant text-on-secondary">
+                <span class="material-symbols-outlined text-body-md text-primary" aria-hidden="true">touch_app</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Começar a assistir</span>
+              </span>
+            </button>
+
+            <!-- Watching State -->
+            <div id="stream-watching-view-2" class="flex-1 min-h-[380px] bg-surface-container flex flex-col justify-between p-gutter-md gap-gutter-md">
+              <div class="flex-1 rounded border border-outline-variant bg-background bg-grid-stage flex flex-col items-center justify-center gap-gutter-sm p-gutter-md text-center">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-primary-container border border-primary text-on-primary-container">
+                  <span class="inline-block w-2 h-2 rounded-full bg-primary"></span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">Assistindo Adriano</span>
+                </span>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                  1280×720 · 30 fps · Jogo
+                </p>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">P2P direto · 3 ms RTT</span>
+                <button id="btn-pause-stream-2" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant text-on-secondary hover:border-primary">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">pause</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Pausar</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Stage Status Line -->
+        <div class="flex items-center justify-between gap-gutter-md px-gutter-xs">
+          <span id="palco-stats-label" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">2 transmissões ativas · 1 assistindo, 1 em espera</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">30 FPS TRAVADO · SEM ÁUDIO</span>
+        </div>
+
+        <!-- Diagnostics Accordion -->
+        <button type="button" class="w-full flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded-md bg-surface-container-low border border-outline-variant text-left hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Diagnóstico da conexão</span>
+          </span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">2 conexões · P2P</span>
+        </button>
+      </section>
+
+      <!-- Right Sidebar: Participantes, Convite, Apoie via Pix -->
+      <aside class="flex flex-col gap-gutter-md">
+        <!-- Card 1: Participantes -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Participantes</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Limite definido por quem criou a sala.</p>
+            </div>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-gutter-sm rounded-full bg-primary-container text-on-primary-container border border-outline-variant shrink-0">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm tabular-nums">2/25</span>
+            </span>
+          </header>
+
+          
+
+          <ul class="flex flex-col gap-gutter-sm">
+            <li class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-success text-on-success font-label text-body-sm shrink-0">AD</span>
+              <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-gutter-xs">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Adriano</span>
+                  <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-variant">você</span>
+                  <span data-design-text-token="label-sm" class="font-mono text-label-sm text-primary">dono</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-primary">transmitindo</span>
+              </div>
+            </li>
+            <li class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-accent-coral text-on-accent-coral font-label text-body-sm shrink-0">CH</span>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Chrome</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-primary">transmitindo</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" title="Pausar vídeo" aria-label="Pausar vídeo" class="inline-flex items-center justify-center w-7 h-7 rounded bg-surface-container border border-outline-variant text-on-secondary hover:bg-surface-container-high shrink-0">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">pause</span>
+                </button>
+                <button type="button" title="Encerrar vídeo" aria-label="Encerrar vídeo" class="inline-flex items-center justify-center w-7 h-7 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high shrink-0">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">videocam_off</span>
+                </button>
+                <button type="button" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded bg-surface-container border border-outline-variant text-error hover:bg-surface-container-high shrink-0">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Expulsar</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+            Você é o dono desta sala e pode encerrar a transmissão de qualquer pessoa.
+          </p>
+        </article>
+
+        <!-- Card 2: Convite -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Convite</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Mande o link para quem vai assistir.</p>
+          </header>
+
+          <div class="flex items-center gap-gutter-xs">
+            <input type="text" readonly aria-label="Link da sala" value="https://adrianogdr.github.io/screenshare-web/?sala=REUN-IAO" class="flex-1 min-w-0 bg-surface-container border border-outline-variant text-on-surface font-mono text-mono-sm rounded px-gutter-sm py-gutter-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <button data-component-id="button-secondary-sm" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded bg-surface-container border border-outline-variant text-on-secondary hover:bg-surface-container-high shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Copiar</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">CÓDIGO</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary">REUN-IAO</span>
+            </div>
+            <button type="button" class="text-on-surface-variant hover:text-on-surface">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Copiar código</span>
+            </button>
+          </div>
+
+          <footer>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-label px-gutter-md py-gutter-sm rounded hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-opacity duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg" class="text-label-lg">Compartilhar link da sala</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Card 3: Apoie via Pix (QR Code + Copia e Cola) -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Apoie via Pix</h2>
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-on-primary-container border border-outline-variant">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Voluntário</span>
+            </span>
+          </header>
+
+          <div class="flex items-center gap-gutter-md">
+            <div class="bg-on-surface p-1.5 rounded shrink-0">
+              <svg viewBox="0 0 120 120" class="w-20 h-20" role="img" aria-label="QR Code Pix para apoio ao Tela P2P">
+                <rect width="120" height="120" fill="#f1f5f9"></rect>
+                <g fill="#080b10">
+                  <path d="M8 8h28v28H8V8zm4 4v20h20V12H12zm4 4h12v12H16V16z"></path>
+                  <path d="M84 8h28v28H84V8zm4 4v20h20V12H88zm4 4h12v12H92V16z"></path>
+                  <path d="M8 84h28v28H8V84zm4 4v20h20V88H12zm4 4h12v12H16V92z"></path>
+                  <rect x="44" y="8" width="6" height="6"></rect><rect x="56" y="8" width="6" height="6"></rect><rect x="68" y="8" width="6" height="6"></rect>
+                  <rect x="44" y="20" width="12" height="6"></rect><rect x="62" y="20" width="6" height="6"></rect><rect x="74" y="20" width="6" height="6"></rect>
+                  <rect x="44" y="32" width="6" height="6"></rect><rect x="56" y="32" width="12" height="6"></rect><rect x="74" y="32" width="6" height="6"></rect>
+                  <rect x="8" y="44" width="6" height="6"></rect><rect x="20" y="44" width="12" height="6"></rect><rect x="38" y="44" width="6" height="6"></rect>
+                  <rect x="50" y="44" width="12" height="6"></rect><rect x="68" y="44" width="6" height="6"></rect><rect x="80" y="44" width="12" height="6"></rect><rect x="104" y="44" width="8" height="6"></rect>
+                  <rect x="14" y="56" width="6" height="6"></rect><rect x="26" y="56" width="6" height="6"></rect><rect x="44" y="56" width="6" height="6"></rect>
+                  <rect x="56" y="56" width="8" height="8"></rect><rect x="74" y="56" width="6" height="6"></rect><rect x="92" y="56" width="12" height="6"></rect>
+                  <rect x="8" y="68" width="12" height="6"></rect><rect x="26" y="68" width="12" height="6"></rect><rect x="44" y="68" width="6" height="6"></rect>
+                  <rect x="62" y="68" width="12" height="6"></rect><rect x="86" y="68" width="6" height="6"></rect><rect x="104" y="68" width="8" height="6"></rect>
+                  <rect x="44" y="84" width="6" height="6"></rect><rect x="56" y="84" width="6" height="6"></rect><rect x="74" y="84" width="12" height="6"></rect><rect x="98" y="84" width="6" height="6"></rect>
+                  <rect x="44" y="96" width="12" height="6"></rect><rect x="68" y="96" width="6" height="6"></rect><rect x="84" y="96" width="12" height="6"></rect><rect x="104" y="96" width="8" height="6"></rect>
+                  <rect x="50" y="106" width="6" height="6"></rect><rect x="62" y="106" width="12" height="6"></rect><rect x="86" y="106" width="6" height="6"></rect><rect x="98" y="106" width="14" height="6"></rect>
+                </g>
+              </svg>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+              Curtiu o TelaP2P? Escaneie ou copie o código Pix para ajudar a manter os relays gratuitos.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs">
+            <input id="pix-code-room" type="text" readonly aria-label="Pix Copia e Cola" value="00020126580014br.gov.bcb.pix0136telap2p-apoio@pix.br" class="flex-1 min-w-0 bg-surface-container border border-outline-variant text-on-surface font-mono text-mono-sm rounded px-gutter-sm py-gutter-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <button id="copy-pix-room-btn" data-component-id="button-secondary-sm" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container border border-outline-variant text-on-secondary hover:bg-surface-container-high hover:border-primary shrink-0 transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">content_copy</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Copiar Pix</span>
+            </button>
+          </div>
+        </article>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var watchBtn = document.getElementById('btn-watch-stream');
+      var watchView = document.getElementById('stream-watching-view');
+      var pauseBtn = document.getElementById('btn-pause-stream');
+      var stats = document.getElementById('palco-stats-label');
+      var chkAuto = document.getElementById('chk-auto-desktop');
+      var configBtn = document.getElementById('btn-config-sala');
+      var configPopover = document.getElementById('popover-config-sala');
+
+      function setConfigOpen(open) {
+        if (!configBtn || !configPopover) return;
+        if (open) {
+          configPopover.classList.remove('hidden');
+          configBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          configPopover.classList.add('hidden');
+          configBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
+
+      if (configBtn && configPopover) {
+        configBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var isHidden = configPopover.classList.contains('hidden');
+          setConfigOpen(isHidden);
+        });
+        document.addEventListener('click', function (e) {
+          if (!configPopover.classList.contains('hidden') && !configPopover.contains(e.target) && e.target !== configBtn) {
+            setConfigOpen(false);
+          }
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !configPopover.classList.contains('hidden')) {
+            setConfigOpen(false);
+            configBtn.focus();
+          }
+        });
+      }
+
+      var watchBtn2 = document.getElementById('btn-watch-stream-2');
+      var watchView2 = document.getElementById('stream-watching-view-2');
+      var pauseBtn2 = document.getElementById('btn-pause-stream-2');
+
+      function updateStats() {
+        if (!stats) return;
+        var watchingCount = 0;
+        if (watchView && !watchView.classList.contains('hidden')) watchingCount++;
+        if (watchView2 && !watchView2.classList.contains('hidden')) watchingCount++;
+        var waitingCount = 2 - watchingCount;
+        stats.textContent = '2 transmissões ativas · ' + watchingCount + ' assistindo, ' + waitingCount + ' em espera';
+      }
+
+      function setWatching(btn, view, active) {
+        if (!btn || !view) return;
+        if (active) {
+          btn.classList.add('hidden');
+          view.classList.remove('hidden');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.remove('hidden');
+        }
+        updateStats();
+      }
+
+      if (watchBtn) watchBtn.addEventListener('click', function () { setWatching(watchBtn, watchView, true); });
+      if (pauseBtn) pauseBtn.addEventListener('click', function () { setWatching(watchBtn, watchView, false); });
+      if (watchBtn2) watchBtn2.addEventListener('click', function () { setWatching(watchBtn2, watchView2, true); });
+      if (pauseBtn2) pauseBtn2.addEventListener('click', function () { setWatching(watchBtn2, watchView2, false); });
+      if (chkAuto) chkAuto.addEventListener('change', function () {
+        setWatching(watchBtn, watchView, chkAuto.checked);
+        setWatching(watchBtn2, watchView2, chkAuto.checked);
+      });
+
+      var btn = document.getElementById('copy-pix-room-btn');
+      var input = document.getElementById('pix-code-room');
+      if (!btn || !input) return;
+      btn.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(input.value).catch(function () {});
+        }
+        var label = btn.querySelector('[data-design-text-token]');
+        if (label) {
+          var original = label.textContent;
+          label.textContent = 'Copiado!';
+          setTimeout(function () { label.textContent = original; }, 1800);
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>
