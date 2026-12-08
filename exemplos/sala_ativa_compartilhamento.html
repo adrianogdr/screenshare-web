@@ -377,14 +377,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span data-design-text-token="body-sm" class="font-body text-body-sm text-primary">transmitindo</span>
                 </div>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" title="Pausar vídeo" aria-label="Pausar vídeo" class="inline-flex items-center justify-center w-7 h-7 rounded bg-surface-container border border-outline-variant text-on-secondary hover:bg-surface-container-high shrink-0">
-                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">pause</span>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <button type="button" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded bg-amber-400/10 border border-amber-400/40 text-amber-400 hover:bg-amber-400/20 shrink-0">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Encerrar</span>
                 </button>
-                <button type="button" title="Encerrar vídeo" aria-label="Encerrar vídeo" class="inline-flex items-center justify-center w-7 h-7 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high shrink-0">
-                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">videocam_off</span>
-                </button>
-                <button type="button" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded bg-surface-container border border-outline-variant text-error hover:bg-surface-container-high shrink-0">
+                <button type="button" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded bg-error/10 border border-error/40 text-error hover:bg-error/20 shrink-0">
                   <span data-design-text-token="label-sm" class="font-label text-label-sm">Expulsar</span>
                 </button>
               </div>
