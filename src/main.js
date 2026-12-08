@@ -1466,21 +1466,20 @@ function sincronizarGaleria() {
     if (aberto) {
       // Usuário quer ver: cria tile com vídeo
       desejados.set(t.userId, { ...t, stream })
-    } else if (!auto && stream) {
-      // Auto desligado e tem stream disponível: cria card de "transmitindo"
-      // (só para outros, não para própria prévia)
-      if (!t.souEu) {
-        indicadores.set(t.userId, { ...t, stream: null })
-      }
+    } else if (!auto && !t.souEu) {
+      // Auto desligado: cria card de "transmitindo" para todos os outros
+      // transmissores, mesmo que o stream ainda não tenha chegado.
+      // O card mostra "transmitindo" e ao clicar "Assistir" requisita o stream.
+      indicadores.set(t.userId, { ...t, stream: null })
     }
   }
 
   // Caso um stream remoto tenha chegado antes do estado transmissao sincronizar
   for (const [dono, info] of streamsRemotos) {
     if (desejados.has(dono) || indicadores.has(dono)) continue
-    if (!sala.devoVer(dono)) continue
-    // Se auto ligado, vai para desejados (vídeo ativo)
+    // Se auto ligado: abre automaticamente (precisa devoVer para respeitar ocultos)
     if (auto) {
+      if (!sala.devoVer(dono)) continue
       desejados.set(dono, {
         userId: dono,
         souEu: false,
@@ -1491,7 +1490,9 @@ function sincronizarGaleria() {
         stream: info.stream
       })
     } else if (!info.souEu) {
-      // Auto desligado: card de "transmitindo"
+      // Auto desligado: mostra card de "transmitindo" para TODOS os transmissores
+      // (exceto você), independentemente de devoVer. O card serve para a pessoa
+      // escolher assistir clicando no botão.
       indicadores.set(dono, {
         userId: dono,
         souEu: false,
