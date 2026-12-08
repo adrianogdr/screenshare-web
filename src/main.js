@@ -510,10 +510,14 @@ async function entrarNaSala({ codigo, nome, chaveDono = '', limite = VAGAS_PADRA
   const isMobile = ('ontouchstart' in window) &&
     (window.innerWidth <= 768 || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent))
 
-  // Default: auto false em TODOS os dispositivos (economiza banda, evita spam de conexão).
-  // O usuário ativa "Abrir novas transmissões automaticamente" se quiser.
-  const autoDefault = false
+  // Default: desktop = auto true (abre vídeo), mobile = auto false (botão Assistir)
+  const autoDefault = isMobile ? false : true
   const autoSalvo = lerStorage(CHAVE_AUTO) === '1' ? true : lerStorage(CHAVE_AUTO) === '0' ? false : autoDefault
+
+  // Salva o default detectado se não tinha preferência
+  if (lerStorage(CHAVE_AUTO) === '') {
+    salvarStorage(CHAVE_AUTO, autoDefault ? '1' : '0')
+  }
   // A chave do dono fica só neste navegador. O link de convite nunca carrega
   // a chave (antes vinha em ?dono=), então quem recebe o link não vira dono.
   const chaveArmazenada = lerStorage(chaveDonoDaSala(codigo))
@@ -1123,20 +1127,6 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
   video.playsInline = true
   video.muted = true
 
-  // Corpo vazio: mostrado quando não está assistindo (auto=off e não clicou)
-  // Clicável no corpo inteiro para começar a assistir
-  const corpoVazio = document.createElement('div')
-  corpoVazio.className = 'tile-corpo-vazio'
-  corpoVazio.hidden = true
-  const corpoVazioConteudo = document.createElement('div')
-  corpoVazioConteudo.className = 'tile-corpo-vazio-conteudo'
-  const pontoVazio = document.createElement('span')
-  pontoVazio.className = 'ponto-vivo pulsando'
-  const msgCorpoVazio = document.createElement('span')
-  msgCorpoVazio.textContent = 'Clique para assistir'
-  corpoVazioConteudo.append(pontoVazio, msgCorpoVazio)
-  corpoVazio.append(corpoVazioConteudo)
-
   const aguardando = document.createElement('div')
   aguardando.className = 'tile-aguardando'
   const spinner = document.createElement('span')
@@ -1156,7 +1146,6 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
     userId,
     el,
     video,
-    corpoVazio,
     nomeEl,
     qualEl,
     tempoEl,
@@ -1183,12 +1172,6 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
   })
 
   playOverlay.addEventListener('click', () => tentarPlayTile(tile))
-
-  // Clique no corpo vazio para começar a assistir
-  corpoVazio.addEventListener('click', () => {
-    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
-    if (transmissor) alternarTransmissor(transmissor)
-  })
 
   if (pipBtn) {
     pipBtn.addEventListener('click', async () => {
@@ -1220,7 +1203,7 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
     }
   })
 
-  corpo.append(video, corpoVazio, aguardando, playOverlay)
+  corpo.append(video, aguardando, playOverlay)
   el.append(cabecalho, corpo)
 
   return tile
@@ -1263,7 +1246,7 @@ async function tentarPlayTile(tile, tentativa = 0) {
   }
 }
 
-function atualizarStreamTile(tile, stream, assistindo = false) {
+function atualizarStreamTile(tile, stream) {
   if (tile.stream === stream && tile.video.srcObject === stream) {
     // Mesmo stream, mas o elemento pode ter sido pausado pelo navegador
     // (troca de aba, conexão lenta). Retoma sem reanexar.
@@ -1281,82 +1264,31 @@ function atualizarStreamTile(tile, stream, assistindo = false) {
   }
 
   tile.stream = stream
-
-  if (!assistindo) {
-    // Estado 1: Não assistindo (auto=off, não clicou)
-    // Vídeo oculto, corpo vazio visível, aguardando oculto
-    tile.video.srcObject = null
-    tile.video.hidden = true
-    tile.corpoVazio.hidden = false
-    tile.aguardando.hidden = true
-    tile.playOverlay.hidden = true
-    return
-  }
-
-  // Estado 2/3: Assistindo (clicou ou auto=on)
-  // Corpo vazio sempre oculto
-  tile.corpoVazio.hidden = true
-  tile.playOverlay.hidden = true
-
-  // Anexa stream se mudou
-  if (tile.video.srcObject !== stream) {
-    tile.video.srcObject = stream
-    agendarReanexoSePreto(tile, stream)
-  }
-
-  const track = stream.getVideoTracks?.()[0]
-  if (track) {
-    const aoVoltar = () => tentarPlayTile(tile)
-    track.addEventListener('unmute', aoVoltar)
-    tile.limparUnmute = () => track.removeEventListener('unmute', aoVoltar)
-  }
-  tile.video.muted = true
-
-  // Estado 2: Conectando (stream anexado mas sem frames ainda)
-  // Mostra "Conectando..." enquanto readyState < 2 (HAVE_CURRENT_DATA)
-  // Estado 3: Pronto (readyState >= 2) → tenta play, mostra vídeo
-
-  // Se já tem dados, tenta tocar direto
-  if (tile.video.readyState >= 2) {
-    tile.aguardando.hidden = true
+  if (stream) {
+    if (tile.video.srcObject !== stream) {
+      tile.video.srcObject = stream
+      // Se o vídeo foi fechado e reaberto, o decoder pode ficar esperando um
+      // keyframe. Reanexar o stream depois de um tempo força o navegador a
+      // pedir um quadro novo em vez de ficar na tela preta.
+      agendarReanexoSePreto(tile, stream)
+    }
+    const track = stream.getVideoTracks?.()[0]
+    if (track) {
+      // O envio pode estar pausado no transmissor (track "muda"). Quando ele
+      // volta, garante que o elemento continue tocando.
+      const aoVoltar = () => tentarPlayTile(tile)
+      track.addEventListener('unmute', aoVoltar)
+      tile.limparUnmute = () => track.removeEventListener('unmute', aoVoltar)
+    }
+    tile.video.muted = true
     tile.video.hidden = false
+    tile.aguardando.hidden = true
     tentarPlayTile(tile)
   } else {
-    // Ainda não tem frames: mostra spinner "Conectando..."
-    tile.aguardando.hidden = false
+    tile.video.srcObject = null
     tile.video.hidden = true
-    // Quando tiver dados, tenta tocar
-    const aoTerDados = () => {
-      if (tile.video.readyState >= 2) {
-        tile.video.removeEventListener('loadeddata', aoTerDados)
-        tile.aguardando.hidden = true
-        tile.video.hidden = false
-        tentarPlayTile(tile)
-      }
-    }
-    tile.video.addEventListener('loadeddata', aoTerDados)
-    // Fallback: se loadeddata não disparar, checa periodicamente
-    tile.timerConexao = setInterval(() => {
-      if (tile.video.readyState >= 2) {
-        clearInterval(tile.timerConexao)
-        tile.timerConexao = null
-        tile.video.removeEventListener('loadeddata', aoTerDados)
-        tile.aguardando.hidden = true
-        tile.video.hidden = false
-        tentarPlayTile(tile)
-      }
-    }, 500)
-
-    // Fallback extra: se após 5s não tiver frames, tenta tocar mesmo assim.
-    // Alguns navegadores/browsers não disparam loadeddata ou readyState fica preso,
-    // mas o stream está fluindo. Tenta play para não ficar no spinner eterno.
-    tile.timerFallbackPlay = setTimeout(() => {
-      if (tile.aguardando && !tile.aguardando.hidden) {
-        tile.aguardando.hidden = true
-        tile.video.hidden = false
-        tentarPlayTile(tile)
-      }
-    }, 5000)
+    tile.aguardando.hidden = false
+    tile.playOverlay.hidden = true
   }
 }
 
@@ -1411,14 +1343,6 @@ function removerTile(userId) {
     clearInterval(tile.timerTempo)
     tile.timerTempo = null
   }
-  if (tile.timerConexao) {
-    clearInterval(tile.timerConexao)
-    tile.timerConexao = null
-  }
-  if (tile.timerFallbackPlay) {
-    clearTimeout(tile.timerFallbackPlay)
-    tile.timerFallbackPlay = null
-  }
   try {
     tile.video.pause()
   } catch {
@@ -1455,21 +1379,16 @@ function sincronizarGaleria() {
   const transmissores = sala.transmissores
   const desejados = new Map()
 
-  // Cria tiles para TODOS os transmissores (exceto própria prévia que é controlada separadamente)
-  // O stream só é passado para quem está sendo assistido (estaAbertoNaTela = true)
   for (const t of transmissores) {
-    if (t.souEu) continue // Própria prévia é controlada por verPropriaPrevia
-    const aberto = estaAbertoNaTela(t)
-    const stream = aberto ? streamsRemotos.get(t.userId)?.stream ?? null : null
-    desejados.set(t.userId, { ...t, stream, assistindo: aberto })
+    if (!estaAbertoNaTela(t)) continue
+    const stream = t.souEu ? sala.streamLocal : streamsRemotos.get(t.userId)?.stream ?? null
+    desejados.set(t.userId, { ...t, stream })
   }
 
   // Caso um stream remoto tenha chegado antes do estado transmissao sincronizar
   for (const [dono, info] of streamsRemotos) {
     if (desejados.has(dono)) continue
-    if (dono === sala.eu?.userId) continue // Própria prévia
-    const aberto = estaAbertoNaTela({ userId: dono, souEu: false })
-    const stream = aberto ? info.stream : null
+    if (!sala.devoVer(dono)) continue
     desejados.set(dono, {
       userId: dono,
       souEu: false,
@@ -1477,26 +1396,8 @@ function sincronizarGaleria() {
       qualidade: info.qualidade || PRESET_PADRAO,
       conteudo: info.conteudo || CONTEUDO_PADRAO,
       desde: Date.now(),
-      stream,
-      assistindo: aberto
+      stream: info.stream
     })
-  }
-
-  // Própria prévia (se estiver ativa)
-  if (verPropriaPrevia && sala.souTransmissor) {
-    const meuId = sala.eu?.userId
-    if (meuId && !desejados.has(meuId)) {
-      desejados.set(meuId, {
-        userId: meuId,
-        souEu: true,
-        nome: sala.nome,
-        qualidade: sala.presetAtual,
-        conteudo: sala.conteudoAtual,
-        desde: Date.now(),
-        stream: sala.streamLocal,
-        assistindo: true // Própria prévia sempre assistindo
-      })
-    }
   }
 
   for (const userId of [...tiles.keys()]) {
@@ -1514,7 +1415,7 @@ function sincronizarGaleria() {
       tile.qualEl.textContent = rotuloTransmissao(dados.qualidade, dados.conteudo)
       if (dados.desde) tile.desde = dados.desde
     }
-    atualizarStreamTile(tile, dados.stream, dados.assistindo)
+    atualizarStreamTile(tile, dados.stream)
   }
 
   aplicarLayoutTiles()
@@ -1526,14 +1427,13 @@ function sincronizarGaleria() {
 
   if (!temTiles) {
     if (transmissores.length > 0) {
-      // Não deveria acontecer, mas por segurança
       els.placeholderTitulo.textContent = 'Escolha quem você quer assistir'
       els.placeholderTexto.textContent =
-        'Clique no tile da transmissão para começar a assistir.'
+        'Clique em um dos botões acima para abrir o vídeo. Assim você economiza banda e 4G.'
     } else {
       els.placeholderTitulo.textContent = 'Ninguém está transmitindo'
       els.placeholderTexto.textContent =
-        'Até 5 pessoas podem transmitir ao mesmo tempo. Quando alguém começar, aparece o tile aqui para você clicar e assistir.'
+        'Até 5 pessoas podem transmitir ao mesmo tempo. Quando alguém começar, aparece aqui para você clicar e assistir.'
     }
   }
 
