@@ -510,14 +510,10 @@ async function entrarNaSala({ codigo, nome, chaveDono = '', limite = VAGAS_PADRA
   const isMobile = ('ontouchstart' in window) &&
     (window.innerWidth <= 768 || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent))
 
-  // Default: desktop = auto true (abre vídeo), mobile = auto false (botão Assistir)
-  const autoDefault = isMobile ? false : true
+  // Default: auto false em TODOS os dispositivos (economiza banda, evita spam de conexão).
+  // O usuário ativa "Abrir novas transmissões automaticamente" se quiser.
+  const autoDefault = false
   const autoSalvo = lerStorage(CHAVE_AUTO) === '1' ? true : lerStorage(CHAVE_AUTO) === '0' ? false : autoDefault
-
-  // Salva o default detectado se não tinha preferência
-  if (lerStorage(CHAVE_AUTO) === '') {
-    salvarStorage(CHAVE_AUTO, autoDefault ? '1' : '0')
-  }
   // A chave do dono fica só neste navegador. O link de convite nunca carrega
   // a chave (antes vinha em ?dono=), então quem recebe o link não vira dono.
   const chaveArmazenada = lerStorage(chaveDonoDaSala(codigo))
