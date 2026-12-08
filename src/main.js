@@ -1210,62 +1210,47 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
 }
 
 /**
- * Cria um card leve de "transmitindo" para quando auto=off e a pessoa
- * não clicou em Assistir ainda. Mostra nome, qualidade e botão Assistir,
- * sem elemento <video> nem stream.
+ * Cria um card simples de "transmitindo" (auto=off).
+ * Card preto, centralizado "clique para assistir", clicável no card inteiro.
  */
 function criarTileIndicador({ userId, nome, qualidade, conteudo, desde }) {
   const el = document.createElement('article')
   el.className = 'tile tile-indicador'
   el.dataset.userId = userId
+  el.style.cursor = 'pointer'
+  el.title = 'Clique para assistir'
 
-  const cabecalho = document.createElement('header')
-  cabecalho.className = 'tile-cabecalho'
+  // Card inteiro é o botão
+  el.addEventListener('click', () => {
+    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
+    if (transmissor) alternarTransmissor(transmissor)
+  })
 
-  const titulo = document.createElement('div')
-  titulo.className = 'tile-nome'
+  // Conteúdo centralizado
+  const conteudoEl = document.createElement('div')
+  conteudoEl.className = 'tile-indicador-conteudo'
 
   const ponto = document.createElement('span')
   ponto.className = 'ponto-vivo pulsando'
 
-  const nomeEl = document.createElement('span')
+  const nomeEl = document.createElement('div')
+  nomeEl.className = 'tile-indicador-nome'
   nomeEl.textContent = nome
 
-  const qualEl = document.createElement('span')
-  qualEl.className = 'tile-qualidade'
+  const qualEl = document.createElement('div')
+  qualEl.className = 'tile-indicador-qualidade'
   qualEl.textContent = rotuloTransmissao(qualidade, conteudo)
 
-  titulo.append(ponto, nomeEl, qualEl)
-
-  const tempoEl = document.createElement('span')
-  tempoEl.className = 'tile-tempo'
+  const tempoEl = document.createElement('div')
+  tempoEl.className = 'tile-indicador-tempo'
   tempoEl.textContent = formatarDuracao(desde)
 
-  const acoes = document.createElement('div')
-  acoes.className = 'tile-acoes'
+  const acaoEl = document.createElement('div')
+  acaoEl.className = 'tile-indicador-acao'
+  acaoEl.textContent = 'Clique para assistir'
 
-  // Botão Assistir principal no card indicador
-  const assistirBtn = document.createElement('button')
-  assistirBtn.type = 'button'
-  assistirBtn.className = 'btn btn-primario btn-assistir-indicador'
-  assistirBtn.textContent = 'Assistir'
-  assistirBtn.addEventListener('click', () => {
-    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
-    if (transmissor) alternarTransmissor(transmissor)
-  })
-  acoes.append(assistirBtn)
-
-  cabecalho.append(titulo, tempoEl, acoes)
-
-  // Corpo vazio com mensagem
-  const corpo = document.createElement('div')
-  corpo.className = 'tile-corpo tile-indicador-corpo'
-  const msg = document.createElement('div')
-  msg.className = 'tile-indicador-msg'
-  msg.textContent = 'Transmissão disponível — toque em Assistir para abrir'
-  corpo.append(msg)
-
-  el.append(cabecalho, corpo)
+  conteudoEl.append(ponto, nomeEl, qualEl, tempoEl, acaoEl)
+  el.append(conteudoEl)
 
   const tile = {
     userId,
@@ -1273,10 +1258,10 @@ function criarTileIndicador({ userId, nome, qualidade, conteudo, desde }) {
     nomeEl,
     qualEl,
     tempoEl,
-    maxBtn: { disabled: false }, // dummy para compatibilidade
+    maxBtn: { disabled: true },
     pipBtn: null,
-    fsBtn: { disabled: false },
-    fecharBtn: { disabled: false },
+    fsBtn: { disabled: true },
+    fecharBtn: { disabled: true },
     video: { hidden: true },
     aguardando: { hidden: true },
     playOverlay: { hidden: true },
@@ -1287,6 +1272,13 @@ function criarTileIndicador({ userId, nome, qualidade, conteudo, desde }) {
     souEu: false,
     desde: desde || Date.now()
   }
+
+  // Atualiza tempo a cada segundo
+  tile.timerTempo = setInterval(() => {
+    if (tile.desde) {
+      tempoEl.textContent = formatarDuracao(tile.desde)
+    }
+  }, 1000)
 
   return tile
 }
@@ -1420,6 +1412,10 @@ function removerTile(userId) {
   if (tile.timerPlay) {
     clearTimeout(tile.timerPlay)
     tile.timerPlay = null
+  }
+  if (tile.timerTempo) {
+    clearInterval(tile.timerTempo)
+    tile.timerTempo = null
   }
   try {
     tile.video.pause()
