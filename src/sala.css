@@ -1881,6 +1881,40 @@
   padding: 12px;
 }
 
+/* Corpo vazio: mostrado quando não está assistindo (auto=off) */
+.tile-corpo-vazio {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.tile-corpo-vazio:hover {
+  background: #0a0a0a;
+}
+
+.tile-corpo-vazio-conteudo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--texto);
+  text-align: center;
+  padding: 16px;
+}
+
+.tile-corpo-vazio .ponto-vivo.pulsando {
+  width: 10px;
+  height: 10px;
+}
+
+.tile-corpo-vazio-conteudo span:last-child {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--acento);
+}
+
 /* Pinch-to-zoom no mobile para tiles de vídeo */
 @media (pointer: coarse) {
   .tile video {

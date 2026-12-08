@@ -1127,6 +1127,20 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
   video.playsInline = true
   video.muted = true
 
+  // Corpo vazio: mostrado quando não está assistindo (auto=off e não clicou)
+  // Clicável no corpo inteiro para começar a assistir
+  const corpoVazio = document.createElement('div')
+  corpoVazio.className = 'tile-corpo-vazio'
+  corpoVazio.hidden = true
+  const corpoVazioConteudo = document.createElement('div')
+  corpoVazioConteudo.className = 'tile-corpo-vazio-conteudo'
+  const pontoVazio = document.createElement('span')
+  pontoVazio.className = 'ponto-vivo pulsando'
+  const msgCorpoVazio = document.createElement('span')
+  msgCorpoVazio.textContent = 'Clique para assistir'
+  corpoVazioConteudo.append(pontoVazio, msgCorpoVazio)
+  corpoVazio.append(corpoVazioConteudo)
+
   const aguardando = document.createElement('div')
   aguardando.className = 'tile-aguardando'
   const spinner = document.createElement('span')
@@ -1146,6 +1160,7 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
     userId,
     el,
     video,
+    corpoVazio,
     nomeEl,
     qualEl,
     tempoEl,
@@ -1172,6 +1187,12 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
   })
 
   playOverlay.addEventListener('click', () => tentarPlayTile(tile))
+
+  // Clique no corpo vazio para começar a assistir
+  corpoVazio.addEventListener('click', () => {
+    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
+    if (transmissor) alternarTransmissor(transmissor)
+  })
 
   if (pipBtn) {
     pipBtn.addEventListener('click', async () => {
@@ -1203,7 +1224,7 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
     }
   })
 
-  corpo.append(video, aguardando, playOverlay)
+  corpo.append(video, corpoVazio, aguardando, playOverlay)
   el.append(cabecalho, corpo)
 
   return tile
@@ -1264,7 +1285,15 @@ function atualizarStreamTile(tile, stream) {
   }
 
   tile.stream = stream
-  if (stream) {
+  const assistindo = !!stream
+
+  // Toggle entre vídeo e corpo vazio
+  tile.video.hidden = !assistindo
+  tile.corpoVazio.hidden = assistindo
+  tile.aguardando.hidden = assistindo
+  tile.playOverlay.hidden = true
+
+  if (assistindo) {
     if (tile.video.srcObject !== stream) {
       tile.video.srcObject = stream
       // Se o vídeo foi fechado e reaberto, o decoder pode ficar esperando um
@@ -1281,14 +1310,9 @@ function atualizarStreamTile(tile, stream) {
       tile.limparUnmute = () => track.removeEventListener('unmute', aoVoltar)
     }
     tile.video.muted = true
-    tile.video.hidden = false
-    tile.aguardando.hidden = true
     tentarPlayTile(tile)
   } else {
     tile.video.srcObject = null
-    tile.video.hidden = true
-    tile.aguardando.hidden = false
-    tile.playOverlay.hidden = true
   }
 }
 
@@ -1379,16 +1403,19 @@ function sincronizarGaleria() {
   const transmissores = sala.transmissores
   const desejados = new Map()
 
+  // Cria tiles para TODOS os transmissores (exceto própria prévia que é controlada separadamente)
+  // O stream só é passado para quem está sendo assistido (estaAbertoNaTela = true)
   for (const t of transmissores) {
-    if (!estaAbertoNaTela(t)) continue
-    const stream = t.souEu ? sala.streamLocal : streamsRemotos.get(t.userId)?.stream ?? null
+    if (t.souEu) continue // Própria prévia é controlada por verPropriaPrevia
+    const stream = estaAbertoNaTela(t) ? streamsRemotos.get(t.userId)?.stream ?? null : null
     desejados.set(t.userId, { ...t, stream })
   }
 
   // Caso um stream remoto tenha chegado antes do estado transmissao sincronizar
   for (const [dono, info] of streamsRemotos) {
     if (desejados.has(dono)) continue
-    if (!sala.devoVer(dono)) continue
+    if (dono === sala.eu?.userId) continue // Própria prévia
+    const stream = estaAbertoNaTela({ userId: dono, souEu: false }) ? info.stream : null
     desejados.set(dono, {
       userId: dono,
       souEu: false,
@@ -1396,8 +1423,24 @@ function sincronizarGaleria() {
       qualidade: info.qualidade || PRESET_PADRAO,
       conteudo: info.conteudo || CONTEUDO_PADRAO,
       desde: Date.now(),
-      stream: info.stream
+      stream
     })
+  }
+
+  // Própria prévia (se estiver ativa)
+  if (verPropriaPrevia && sala.souTransmissor) {
+    const meuId = sala.eu?.userId
+    if (meuId && !desejados.has(meuId)) {
+      desejados.set(meuId, {
+        userId: meuId,
+        souEu: true,
+        nome: sala.nome,
+        qualidade: sala.presetAtual,
+        conteudo: sala.conteudoAtual,
+        desde: Date.now(),
+        stream: sala.streamLocal
+      })
+    }
   }
 
   for (const userId of [...tiles.keys()]) {
@@ -1427,13 +1470,14 @@ function sincronizarGaleria() {
 
   if (!temTiles) {
     if (transmissores.length > 0) {
+      // Não deveria acontecer, mas por segurança
       els.placeholderTitulo.textContent = 'Escolha quem você quer assistir'
       els.placeholderTexto.textContent =
-        'Clique em um dos botões acima para abrir o vídeo. Assim você economiza banda e 4G.'
+        'Clique no tile da transmissão para começar a assistir.'
     } else {
       els.placeholderTitulo.textContent = 'Ninguém está transmitindo'
       els.placeholderTexto.textContent =
-        'Até 5 pessoas podem transmitir ao mesmo tempo. Quando alguém começar, aparece aqui para você clicar e assistir.'
+        'Até 5 pessoas podem transmitir ao mesmo tempo. Quando alguém começar, aparece o tile aqui para você clicar e assistir.'
     }
   }
 
