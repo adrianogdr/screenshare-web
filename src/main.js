@@ -915,23 +915,6 @@ function renderParticipantes(lista, total, max) {
     actions.style.marginLeft = 'auto'
 
     if (transmissor) {
-      // Pause/Play button
-      const aberto = estaAbertoNaTela(transmissor)
-      const btnPause = document.createElement('button')
-      btnPause.type = 'button'
-      btnPause.className = 'btn btn-secondary btn-sm participant-btn'
-      btnPause.title = aberto ? 'Pausar vídeo' : 'Assistir'
-      btnPause.setAttribute('aria-label', aberto ? 'Pausar vídeo' : 'Assistir')
-      btnPause.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${aberto ? 'pause' : 'play_arrow'}</span>`
-      if (!transmissor.souEu) {
-        btnPause.style.padding = '0 8px'
-        btnPause.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${aberto ? 'pause' : 'play_arrow'}</span>`
-      } else {
-        btnPause.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${aberto ? 'pause' : 'play_arrow'}</span>`
-      }
-      btnPause.addEventListener('click', () => alternarTransmissor(transmissor))
-      actions.append(btnPause)
-
       // Stop/Encerrar button
       if (transmissor.souEu || sala.souDono) {
         const btnStop = document.createElement('button')
@@ -2165,20 +2148,6 @@ function configurarEventos() {
       await sala.definirLimite(limite)
     })
   }
-
-  els.chkAuto.addEventListener('change', async () => {
-    const ligado = els.chkAuto.checked
-    salvarStorage(CHAVE_AUTO, ligado ? '1' : '0')
-    if (els.chkAutoSala) els.chkAutoSala.checked = ligado
-    if (!sala) return
-    try {
-      await sala.definirAuto(ligado, ligado ? null : [...streamsRemotos.keys()])
-      renderTransmissores()
-      sincronizarGaleria()
-    } catch (erro) {
-      console.warn('[app] definirAuto falhou', erro)
-    }
-  })
 
   // Config popover
   if (els.btnConfigSala && els.popoverConfigSala) {
