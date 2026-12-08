@@ -394,6 +394,40 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Maximizar / minimizar um card */
+
+.transmission-grid .tile-max {
+  grid-column: span 2;
+}
+
+.transmission-grid:has(.tile-max) .tile-max {
+  grid-column: auto;
+  grid-row: 1 / span 2;
+}
+
+.transmission-grid .tile-max .card-body {
+  min-height: 0;
+}
+
+.transmission-grid .tile-max .watch-btn,
+.transmission-grid .tile-max .watching-view {
+  min-height: 640px;
+}
+
+.transmission-grid:has(.tile-max) .tile-max .watch-btn,
+.transmission-grid:has(.tile-max) .tile-max .watching-view {
+  min-height: 620px;
+}
+
+.transmission-grid .tile-min {
+  opacity: 0.72;
+}
+
+.transmission-grid:has(.tile-max) .tile-max:only-child {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+
 /* ============================================================
    Card de transmissão
    ============================================================ */

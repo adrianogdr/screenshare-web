@@ -1241,7 +1241,15 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
   const pauseBtn = document.createElement('button')
   pauseBtn.type = 'button'
   pauseBtn.className = 'pause-btn'
-  pauseBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">stop_circle</span><span>Parar de assistir</span>'
+  if (souEu) {
+    pauseBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">visibility_off</span><span>Ocultar prévia</span>'
+    pauseBtn.title = 'Ocultar a sua prévia'
+    pauseBtn.setAttribute('aria-label', 'Ocultar a sua prévia')
+  } else {
+    pauseBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">stop_circle</span><span>Parar de assistir</span>'
+    pauseBtn.title = 'Parar de assistir'
+    pauseBtn.setAttribute('aria-label', 'Parar de assistir')
+  }
   pauseBtn.addEventListener('click', () => {
     const transmissor = sala?.transmissores.find((t) => t.userId === userId)
     if (transmissor) {
