@@ -163,7 +163,6 @@ let presetSelecionado = presetValido(lerStorage(CHAVE_PRESET) || PRESET_PADRAO)
 let conteudoSelecionado = conteudoValido(lerStorage(CHAVE_CONTEUDO) || CONTEUDO_PADRAO)
 let entradaOcupada = false
 let verPropriaPrevia = false
-let tileMaximizado = null
 let timerGaleria = null
 let urlBasePublica = PUBLIC_URL || ''
 let tunelIniciando = false
@@ -513,7 +512,6 @@ async function entrarNaSala({ codigo, nome, chaveDono = '', limite = VAGAS_PADRA
   limparGaleria()
   streamsRemotos.clear()
   verPropriaPrevia = false
-  tileMaximizado = null
 
   salvarStorage(CHAVE_NOME, nome)
   setEntradaCarregando(true, 'Conectando à sala…')
@@ -753,7 +751,6 @@ async function sairDaSala({ silencioso = false } = {}) {
   limparGaleria()
   streamsRemotos.clear()
   verPropriaPrevia = false
-  tileMaximizado = null
   limparAvisos()
   codigoConvite = ''
   atualizarUrl(null)
@@ -884,25 +881,10 @@ function renderParticipantes(lista, total, max) {
     nameWrapper.style.flexWrap = 'wrap'
     nameWrapper.append(nome, badges)
 
-    // Meta info (qualidade)
-    const meta = document.createElement('div')
-    meta.className = 'participant-meta'
+    // Transmissor deste participante (usado pelos botões abaixo)
     const transmissor = sala.transmissores.find(({ userId }) => userId === participante.id)
-    if (transmissor) {
-      const metaText = document.createElement('span')
-      metaText.className = 'participant-meta-text'
-      metaText.style.fontFamily = 'var(--font-mono)'
-      metaText.style.fontSize = 'var(--text-mono-sm)'
-      metaText.style.color = 'var(--color-on-surface-variant)'
-      metaText.textContent = `${PRESETS[transmissor.qualidade]?.rotulo || transmissor.qualidade} · 30 fps · ${CONTEUDOS[transmissor.conteudo]?.rotulo || transmissor.conteudo}`
-      meta.append(metaText)
-    } else if (!participante.transmitindo && !participante.eu) {
-      meta.textContent = 'na sala'
-      meta.style.color = 'var(--color-on-surface-variant)'
-      meta.style.fontSize = 'var(--text-body-sm)'
-    }
 
-    info.append(nameWrapper, meta)
+    info.append(nameWrapper)
     item.append(avatar, info)
 
     // Actions (dono da sala)
@@ -1149,13 +1131,10 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
   const maxBtn = document.createElement('button')
   maxBtn.type = 'button'
   maxBtn.className = 'card-action-btn'
-  maxBtn.title = 'Expandir / restaurar'
-  maxBtn.setAttribute('aria-label', 'Expandir ou restaurar vídeo')
+  maxBtn.title = 'Expandir em tela cheia'
+  maxBtn.setAttribute('aria-label', 'Expandir em tela cheia')
   maxBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">fullscreen</span>'
-  maxBtn.addEventListener('click', () => {
-    tileMaximizado = tileMaximizado === userId ? null : userId
-    aplicarLayoutTiles()
-  })
+  maxBtn.addEventListener('click', () => alternarTelaCheiaCard(tile))
 
   const fecharBtn = document.createElement('button')
   fecharBtn.type = 'button'
@@ -1382,19 +1361,43 @@ function agendarReanexoSePreto(tile, stream) {
   }, 3000)
 }
 
-function aplicarLayoutTiles() {
-  if (tileMaximizado && !tiles.has(tileMaximizado)) {
-    tileMaximizado = null
-  }
+/**
+ * Expande/restaura o card em tela cheia do navegador (não mexe no layout da sala).
+ * Esc ou o mesmo botão voltam ao tamanho normal.
+ */
+async function alternarTelaCheiaCard(tile) {
+  if (!tile?.el) return
 
-  for (const [id, tile] of tiles) {
-    const max = tileMaximizado === id
-    const min = Boolean(tileMaximizado && !max)
-    tile.el.classList.toggle('tile-max', max)
-    tile.el.classList.toggle('tile-min', min)
-    tile.maxBtn?.classList.toggle('ativo', max)
+  try {
+    if (document.fullscreenElement === tile.el) {
+      await document.exitFullscreen()
+    } else if (document.fullscreenElement) {
+      // Outro card está em tela cheia: troca direto para este.
+      await document.exitFullscreen()
+      await tile.el.requestFullscreen()
+    } else {
+      await tile.el.requestFullscreen()
+    }
+  } catch (erro) {
+    console.warn('[app] tela cheia falhou', erro)
+    toast('Não foi possível entrar em tela cheia neste vídeo.', 'erro')
   }
 }
+
+function atualizarBotoesTelaCheia() {
+  const cheio = document.fullscreenElement
+  for (const tile of tiles.values()) {
+    const ativo = Boolean(cheio && tile.el === cheio)
+    tile.maxBtn?.classList.toggle('ativo', ativo)
+    if (!tile.maxBtn) continue
+    const rotulo = ativo ? 'Restaurar tamanho' : 'Expandir em tela cheia'
+    tile.maxBtn.title = rotulo
+    tile.maxBtn.setAttribute('aria-label', rotulo)
+    tile.maxBtn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${ativo ? 'fullscreen_exit' : 'fullscreen'}</span>`
+  }
+}
+
+document.addEventListener('fullscreenchange', atualizarBotoesTelaCheia)
 
 /**
  * Alterna o card entre "clique para assistir" e "assistindo".
@@ -1435,9 +1438,12 @@ function removerTile(userId) {
   }
   if (tile.video) tile.video.srcObject = null
   tile.el.remove()
-  tiles.delete(userId)
+  // Se o card estava em tela cheia, sai antes de removê-lo.
+  if (document.fullscreenElement === tile.el) {
+    document.exitFullscreen().catch(() => {})
+  }
 
-  if (tileMaximizado === userId) tileMaximizado = null
+  tiles.delete(userId)
 }
 
 function limparGaleria() {
@@ -1540,9 +1546,6 @@ function sincronizarGaleria() {
       removerTile(userId)
     }
   }
-
-  // Atualiza layout
-  aplicarLayoutTiles()
 
   const temTiles = tiles.size > 0
   if (els.galeria) {
