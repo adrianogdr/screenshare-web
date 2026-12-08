@@ -1209,6 +1209,88 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde }) {
   return tile
 }
 
+/**
+ * Cria um card leve de "transmitindo" para quando auto=off e a pessoa
+ * não clicou em Assistir ainda. Mostra nome, qualidade e botão Assistir,
+ * sem elemento <video> nem stream.
+ */
+function criarTileIndicador({ userId, nome, qualidade, conteudo, desde }) {
+  const el = document.createElement('article')
+  el.className = 'tile tile-indicador'
+  el.dataset.userId = userId
+
+  const cabecalho = document.createElement('header')
+  cabecalho.className = 'tile-cabecalho'
+
+  const titulo = document.createElement('div')
+  titulo.className = 'tile-nome'
+
+  const ponto = document.createElement('span')
+  ponto.className = 'ponto-vivo pulsando'
+
+  const nomeEl = document.createElement('span')
+  nomeEl.textContent = nome
+
+  const qualEl = document.createElement('span')
+  qualEl.className = 'tile-qualidade'
+  qualEl.textContent = rotuloTransmissao(qualidade, conteudo)
+
+  titulo.append(ponto, nomeEl, qualEl)
+
+  const tempoEl = document.createElement('span')
+  tempoEl.className = 'tile-tempo'
+  tempoEl.textContent = formatarDuracao(desde)
+
+  const acoes = document.createElement('div')
+  acoes.className = 'tile-acoes'
+
+  // Botão Assistir principal no card indicador
+  const assistirBtn = document.createElement('button')
+  assistirBtn.type = 'button'
+  assistirBtn.className = 'btn btn-primario btn-assistir-indicador'
+  assistirBtn.textContent = 'Assistir'
+  assistirBtn.addEventListener('click', () => {
+    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
+    if (transmissor) alternarTransmissor(transmissor)
+  })
+  acoes.append(assistirBtn)
+
+  cabecalho.append(titulo, tempoEl, acoes)
+
+  // Corpo vazio com mensagem
+  const corpo = document.createElement('div')
+  corpo.className = 'tile-corpo tile-indicador-corpo'
+  const msg = document.createElement('div')
+  msg.className = 'tile-indicador-msg'
+  msg.textContent = 'Transmissão disponível — toque em Assistir para abrir'
+  corpo.append(msg)
+
+  el.append(cabecalho, corpo)
+
+  const tile = {
+    userId,
+    el,
+    nomeEl,
+    qualEl,
+    tempoEl,
+    maxBtn: { disabled: false }, // dummy para compatibilidade
+    pipBtn: null,
+    fsBtn: { disabled: false },
+    fecharBtn: { disabled: false },
+    video: { hidden: true },
+    aguardando: { hidden: true },
+    playOverlay: { hidden: true },
+    stream: null,
+    timerReanexo: null,
+    timerPlay: null,
+    limparUnmute: null,
+    souEu: false,
+    desde: desde || Date.now()
+  }
+
+  return tile
+}
+
 async function tentarPlayTile(tile, tentativa = 0) {
   if (!tile.stream) return
   const stream = tile.stream
@@ -1373,33 +1455,62 @@ function sincronizarGaleria() {
   if (!sala) return
 
   const transmissores = sala.transmissores
-  const desejados = new Map()
+  const auto = sala.meuPerfil.auto
+  const desejados = new Map() // tiles de vídeo ativo (com stream)
+  const indicadores = new Map() // tiles de "transmitindo" (sem stream, só botão Assistir)
 
   for (const t of transmissores) {
-    if (!estaAbertoNaTela(t)) continue
+    const aberto = estaAbertoNaTela(t)
     const stream = t.souEu ? sala.streamLocal : streamsRemotos.get(t.userId)?.stream ?? null
-    desejados.set(t.userId, { ...t, stream })
+
+    if (aberto) {
+      // Usuário quer ver: cria tile com vídeo
+      desejados.set(t.userId, { ...t, stream })
+    } else if (!auto && stream) {
+      // Auto desligado e tem stream disponível: cria card de "transmitindo"
+      // (só para outros, não para própria prévia)
+      if (!t.souEu) {
+        indicadores.set(t.userId, { ...t, stream: null })
+      }
+    }
   }
 
   // Caso um stream remoto tenha chegado antes do estado transmissao sincronizar
   for (const [dono, info] of streamsRemotos) {
-    if (desejados.has(dono)) continue
+    if (desejados.has(dono) || indicadores.has(dono)) continue
     if (!sala.devoVer(dono)) continue
-    desejados.set(dono, {
-      userId: dono,
-      souEu: false,
-      nome: info.nome || sala.nomeDoUsuario(dono),
-      qualidade: info.qualidade || PRESET_PADRAO,
-      conteudo: info.conteudo || CONTEUDO_PADRAO,
-      desde: Date.now(),
-      stream: info.stream
-    })
+    // Se auto ligado, vai para desejados (vídeo ativo)
+    if (auto) {
+      desejados.set(dono, {
+        userId: dono,
+        souEu: false,
+        nome: info.nome || sala.nomeDoUsuario(dono),
+        qualidade: info.qualidade || PRESET_PADRAO,
+        conteudo: info.conteudo || CONTEUDO_PADRAO,
+        desde: Date.now(),
+        stream: info.stream
+      })
+    } else if (!info.souEu) {
+      // Auto desligado: card de "transmitindo"
+      indicadores.set(dono, {
+        userId: dono,
+        souEu: false,
+        nome: info.nome || sala.nomeDoUsuario(dono),
+        qualidade: info.qualidade || PRESET_PADRAO,
+        conteudo: info.conteudo || CONTEUDO_PADRAO,
+        desde: Date.now(),
+        stream: null
+      })
+    }
   }
 
+  // Remove tiles que não são mais desejados nem indicadores
+  const todosIds = new Set([...desejados.keys(), ...indicadores.keys()])
   for (const userId of [...tiles.keys()]) {
-    if (!desejados.has(userId)) removerTile(userId)
+    if (!todosIds.has(userId)) removerTile(userId)
   }
 
+  // Cria/atualiza tiles de vídeo ativo
   for (const [userId, dados] of desejados) {
     let tile = tiles.get(userId)
     if (!tile) {
@@ -1410,9 +1521,42 @@ function sincronizarGaleria() {
       tile.nomeEl.textContent = dados.souEu ? 'Você (prévia)' : dados.nome
       tile.qualEl.textContent = rotuloTransmissao(dados.qualidade, dados.conteudo)
       if (dados.desde) tile.desde = dados.desde
+      // Se era um indicador, vira tile de vídeo: limpa classe
+      tile.el.classList.remove('tile-indicador')
+      tile.video.hidden = false
+      tile.aguardando.hidden = true
+      tile.playOverlay.hidden = true
+      // Reativa botões de ação do tile (expandir, PiP, fullscreen, fechar)
+      tile.maxBtn.disabled = false
+      if (tile.pipBtn) tile.pipBtn.disabled = false
+      tile.fsBtn.disabled = false
+      tile.fecharBtn.disabled = false
     }
-
     atualizarStreamTile(tile, dados.stream)
+  }
+
+  // Cria/atualiza cards de "transmitindo" (indicadores)
+  for (const [userId, dados] of indicadores) {
+    let tile = tiles.get(userId)
+    if (!tile) {
+      tile = criarTileIndicador(dados)
+      tiles.set(userId, tile)
+      els.galeria.append(tile.el)
+    } else {
+      // Atualiza se era tile de vídeo e virou indicador
+      tile.nomeEl.textContent = dados.nome
+      tile.qualEl.textContent = rotuloTransmissao(dados.qualidade, dados.conteudo)
+      if (dados.desde) tile.desde = dados.desde
+      tile.el.classList.add('tile-indicador')
+      tile.video.hidden = true
+      tile.aguardando.hidden = true
+      tile.playOverlay.hidden = true
+      // Desativa botões de ação do tile (só o botão Assistir do indicador funciona)
+      tile.maxBtn.disabled = true
+      if (tile.pipBtn) tile.pipBtn.disabled = true
+      tile.fsBtn.disabled = true
+      tile.fecharBtn.disabled = true
+    }
   }
 
   aplicarLayoutTiles()
