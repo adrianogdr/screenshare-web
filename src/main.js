@@ -1287,32 +1287,70 @@ function atualizarStreamTile(tile, stream) {
   tile.stream = stream
   const assistindo = !!stream
 
-  // Toggle entre vídeo e corpo vazio
-  tile.video.hidden = !assistindo
-  tile.corpoVazio.hidden = assistindo
-  tile.aguardando.hidden = assistindo
+  if (!assistindo) {
+    // Estado 1: Não assistindo (auto=off, não clicou)
+    // Vídeo oculto, corpo vazio visível, aguardando oculto
+    tile.video.srcObject = null
+    tile.video.hidden = true
+    tile.corpoVazio.hidden = false
+    tile.aguardando.hidden = true
+    tile.playOverlay.hidden = true
+    return
+  }
+
+  // Estado 2/3: Assistindo (clicou ou auto=on)
+  // Corpo vazio sempre oculto
+  tile.corpoVazio.hidden = true
   tile.playOverlay.hidden = true
 
-  if (assistindo) {
-    if (tile.video.srcObject !== stream) {
-      tile.video.srcObject = stream
-      // Se o vídeo foi fechado e reaberto, o decoder pode ficar esperando um
-      // keyframe. Reanexar o stream depois de um tempo força o navegador a
-      // pedir um quadro novo em vez de ficar na tela preta.
-      agendarReanexoSePreto(tile, stream)
-    }
-    const track = stream.getVideoTracks?.()[0]
-    if (track) {
-      // O envio pode estar pausado no transmissor (track "muda"). Quando ele
-      // volta, garante que o elemento continue tocando.
-      const aoVoltar = () => tentarPlayTile(tile)
-      track.addEventListener('unmute', aoVoltar)
-      tile.limparUnmute = () => track.removeEventListener('unmute', aoVoltar)
-    }
-    tile.video.muted = true
+  // Anexa stream se mudou
+  if (tile.video.srcObject !== stream) {
+    tile.video.srcObject = stream
+    agendarReanexoSePreto(tile, stream)
+  }
+
+  const track = stream.getVideoTracks?.()[0]
+  if (track) {
+    const aoVoltar = () => tentarPlayTile(tile)
+    track.addEventListener('unmute', aoVoltar)
+    tile.limparUnmute = () => track.removeEventListener('unmute', aoVoltar)
+  }
+  tile.video.muted = true
+
+  // Estado 2: Conectando (stream anexado mas sem frames ainda)
+  // Mostra "Conectando..." enquanto readyState < 2 (HAVE_CURRENT_DATA)
+  // Estado 3: Pronto (readyState >= 2) → tenta play, mostra vídeo
+
+  // Se já tem dados, tenta tocar direto
+  if (tile.video.readyState >= 2) {
+    tile.aguardando.hidden = true
+    tile.video.hidden = false
     tentarPlayTile(tile)
   } else {
-    tile.video.srcObject = null
+    // Ainda não tem frames: mostra spinner "Conectando..."
+    tile.aguardando.hidden = false
+    tile.video.hidden = true
+    // Quando tiver dados, tenta tocar
+    const aoTerDados = () => {
+      if (tile.video.readyState >= 2) {
+        tile.video.removeEventListener('loadeddata', aoTerDados)
+        tile.aguardando.hidden = true
+        tile.video.hidden = false
+        tentarPlayTile(tile)
+      }
+    }
+    tile.video.addEventListener('loadeddata', aoTerDados)
+    // Fallback: se loadeddata não disparar, checa periodicamente
+    tile.timerConexao = setInterval(() => {
+      if (tile.video.readyState >= 2) {
+        clearInterval(tile.timerConexao)
+        tile.timerConexao = null
+        tile.video.removeEventListener('loadeddata', aoTerDados)
+        tile.aguardando.hidden = true
+        tile.video.hidden = false
+        tentarPlayTile(tile)
+      }
+    }, 500)
   }
 }
 
@@ -1366,6 +1404,10 @@ function removerTile(userId) {
   if (tile.timerTempo) {
     clearInterval(tile.timerTempo)
     tile.timerTempo = null
+  }
+  if (tile.timerConexao) {
+    clearInterval(tile.timerConexao)
+    tile.timerConexao = null
   }
   try {
     tile.video.pause()
