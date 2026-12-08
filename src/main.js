@@ -1263,7 +1263,7 @@ async function tentarPlayTile(tile, tentativa = 0) {
   }
 }
 
-function atualizarStreamTile(tile, stream) {
+function atualizarStreamTile(tile, stream, assistindo = false) {
   if (tile.stream === stream && tile.video.srcObject === stream) {
     // Mesmo stream, mas o elemento pode ter sido pausado pelo navegador
     // (troca de aba, conexão lenta). Retoma sem reanexar.
@@ -1281,7 +1281,6 @@ function atualizarStreamTile(tile, stream) {
   }
 
   tile.stream = stream
-  const assistindo = !!stream
 
   if (!assistindo) {
     // Estado 1: Não assistindo (auto=off, não clicou)
@@ -1445,15 +1444,17 @@ function sincronizarGaleria() {
   // O stream só é passado para quem está sendo assistido (estaAbertoNaTela = true)
   for (const t of transmissores) {
     if (t.souEu) continue // Própria prévia é controlada por verPropriaPrevia
-    const stream = estaAbertoNaTela(t) ? streamsRemotos.get(t.userId)?.stream ?? null : null
-    desejados.set(t.userId, { ...t, stream })
+    const aberto = estaAbertoNaTela(t)
+    const stream = aberto ? streamsRemotos.get(t.userId)?.stream ?? null : null
+    desejados.set(t.userId, { ...t, stream, assistindo: aberto })
   }
 
   // Caso um stream remoto tenha chegado antes do estado transmissao sincronizar
   for (const [dono, info] of streamsRemotos) {
     if (desejados.has(dono)) continue
     if (dono === sala.eu?.userId) continue // Própria prévia
-    const stream = estaAbertoNaTela({ userId: dono, souEu: false }) ? info.stream : null
+    const aberto = estaAbertoNaTela({ userId: dono, souEu: false })
+    const stream = aberto ? info.stream : null
     desejados.set(dono, {
       userId: dono,
       souEu: false,
@@ -1461,7 +1462,8 @@ function sincronizarGaleria() {
       qualidade: info.qualidade || PRESET_PADRAO,
       conteudo: info.conteudo || CONTEUDO_PADRAO,
       desde: Date.now(),
-      stream
+      stream,
+      assistindo: aberto
     })
   }
 
@@ -1496,7 +1498,7 @@ function sincronizarGaleria() {
       tile.qualEl.textContent = rotuloTransmissao(dados.qualidade, dados.conteudo)
       if (dados.desde) tile.desde = dados.desde
     }
-    atualizarStreamTile(tile, dados.stream)
+    atualizarStreamTile(tile, dados.stream, dados.assistindo)
   }
 
   aplicarLayoutTiles()
