@@ -1,4 +1,5 @@
 import './style.css'
+import './entrada.css'
 import './sala.css'
 
 import { MAX_TRANSMISSORES, Sala } from './sala.js'

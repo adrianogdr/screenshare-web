@@ -86,9 +86,9 @@
               <span class="mock-url">tela-p2p / sala 7K2M-9QX4</span>
             </div>
             <div class="mock-tela">
-              <div class="mock-live-badge"><span class="ponto-vivo"></span> AO VIVO</div>
+              <div class="mock-live"><span class="ponto-vivo"></span> AO VIVO</div>
               <div class="mock-scan"></div>
-              <div class="mock-play-btn">
+              <div class="mock-play">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M8 5.5v13l11-6.5-11-6.5Z" />
                 </svg>
@@ -130,21 +130,21 @@
               spellcheck="false"
               aria-label="Código Pix copia e cola"
             />
-            <button id="btn-copiar-pix-entrada" class="btn btn-secondary" type="button">
+            <button id="btn-copiar-pix-entrada" class="btn btn-secundario" type="button">
               Copiar
             </button>
           </div>
         </aside>
 
         <div id="card-entrada" class="card card-entrada">
-          <div class="card-header">
+          <div class="card-cabecalho">
             <h2 id="entrada-titulo">Entrar em uma sala</h2>
             <p id="entrada-descricao">
               Crie uma sala e mande o link. Quem abrir entra direto, sem instalar nada.
             </p>
           </div>
 
-          <div class="field">
+          <div class="campo">
             <label for="nome">Seu nome</label>
             <input
               id="nome"
@@ -158,12 +158,12 @@
 
           <!-- Estado normal: criar ou entrar com codigo -->
           <div id="modo-normal" class="modo-normal">
-            <div class="field">
+            <div class="campo">
               <label for="codigo-nova-sala">Código ou nome da nova sala <span>(opcional)</span></label>
               <input id="codigo-nova-sala" name="codigo-nova-sala" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24" placeholder="Ex.: REUNIAO-SEXTA" aria-describedby="ajuda-codigo-nova-sala" />
-              <small id="ajuda-codigo-nova-sala" class="field-help">Use letras e números. Se deixar vazio, geramos um código.</small>
+              <small id="ajuda-codigo-nova-sala" class="campo-ajuda">Use letras e números. Se deixar vazio, geramos um código.</small>
             </div>
-            <div class="field">
+            <div class="campo">
               <label>Limite de pessoas</label>
               <div id="vagas-opcoes" class="vagas-opcoes" role="group" aria-label="Limite de pessoas na sala">
                 <button class="vaga" type="button" data-vagas="2">2</button>
@@ -171,19 +171,19 @@
                 <button class="vaga" type="button" data-vagas="10">10</button>
                 <button class="vaga" type="button" data-vagas="25">25</button>
               </div>
-              <small class="field-help">Incluindo você. Quem tentar entrar depois do limite vê "sala cheia".</small>
+              <small class="campo-ajuda">Incluindo você. Quem tentar entrar depois do limite vê “sala cheia”.</small>
             </div>
 
-            <button id="btn-criar" class="btn btn-primary btn-full" type="button">
+            <button id="btn-criar" class="btn btn-primario btn-largo" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" stroke-linecap="round" />
               </svg>
               Criar uma sala
             </button>
 
-            <div class="divider"><span>ou entre com um código</span></div>
+            <div class="divisor"><span>ou entre com um código</span></div>
 
-            <div class="code-row">
+            <div class="linha-codigo">
               <input
                 id="input-codigo"
                 name="codigo"
@@ -196,7 +196,7 @@
                 placeholder="Ex.: 7K2M-9QX4 ou cole o link"
                 aria-label="Código ou link da sala"
               />
-              <button id="btn-entrar-codigo" class="btn btn-secondary" type="button">
+              <button id="btn-entrar-codigo" class="btn btn-secundario" type="button">
                 Entrar
               </button>
             </div>
@@ -204,55 +204,55 @@
 
           <!-- Estado convite: link com ?sala=CODIGO -->
           <div id="modo-convite" class="modo-convite" hidden>
-            <div class="invite-box">
-              <span class="invite-label">Você foi convidado para a sala</span>
-              <strong id="codigo-convite" class="code-large">----</strong>
+            <div class="convite-caixa">
+              <span class="convite-rotulo">Você foi convidado para a sala</span>
+              <strong id="codigo-convite" class="codigo-grande">----</strong>
             </div>
-            <button id="btn-entrar-convite" class="btn btn-primary btn-full" type="button">
+            <button id="btn-entrar-convite" class="btn btn-primario btn-largo" type="button">
               Entrar na sala
             </button>
-            <button id="link-criar-outra" class="link-btn" type="button">
+            <button id="link-criar-outra" class="link-botao" type="button">
               Criar uma nova sala
             </button>
           </div>
 
-          <p id="entrada-status" class="entry-status" role="status" aria-live="polite"></p>
-          <p class="entry-note">
+          <p id="entrada-status" class="entrada-status" role="status" aria-live="polite"></p>
+          <p class="entrada-nota">
             Qualquer pessoa com o link pode entrar, até o limite que você definir (máximo de 25).
             O código é a única proteção: não compartilhe fora do grupo.
           </p>
-          <p class="entry-note entry-note-legal">
+          <p class="entrada-nota entrada-nota-legal">
             <strong>Conexão direta (P2P):</strong> os participantes podem ver o IP uns dos outros.
             Ao entrar você declara ter 18 anos ou mais e aceita os
-            <button id="link-termos-entrada" class="link-btn" type="button">Termos de uso</button>
+            <button id="link-termos-entrada" class="link-botao" type="button">Termos de uso</button>
             e a
-            <button id="link-privacidade-entrada" class="link-btn" type="button">Política de Privacidade</button>.
+            <button id="link-privacidade-entrada" class="link-botao" type="button">Política de Privacidade</button>.
           </p>
         </div>
       </section>
 
-      <section id="como-funciona" class="section">
-        <h2 class="section-title">Como funciona</h2>
-        <div class="steps">
-          <article class="step">
-            <span class="step-number">01</span>
+      <section id="como-funciona" class="secao">
+        <h2 class="secao-titulo">Como funciona</h2>
+        <div class="passos">
+          <article class="passo">
+            <span class="passo-numero">01</span>
             <h3>Crie a sala</h3>
             <p>
               Escolha um código/nome e o limite de pessoas (até 25). Depois, envie o link.
             </p>
           </article>
-          <article class="step">
-            <span class="step-number">02</span>
+          <article class="passo">
+            <span class="passo-numero">02</span>
             <h3>Mande o link</h3>
             <p>Até 25 pessoas entram pelo navegador, no computador ou no celular, para assistir.</p>
           </article>
-          <article class="step">
-            <span class="step-number">03</span>
+          <article class="passo">
+            <span class="passo-numero">03</span>
             <h3>Escolha a tela</h3>
             <p>O navegador pergunta qual monitor ou janela compartilhar. O fps fica travado em 30.</p>
           </article>
-          <article class="step">
-            <span class="step-number">04</span>
+          <article class="passo">
+            <span class="passo-numero">04</span>
             <h3>Escolha quem assistir</h3>
             <p>
               Até 5 pessoas transmitem juntas. No computador o vídeo abre sozinho; no celular ou
@@ -262,24 +262,24 @@
         </div>
       </section>
 
-      <section id="limites" class="section">
-        <h2 class="section-title">Limites honestos</h2>
-        <div class="limits">
-          <div class="limit">
+      <section id="limites" class="secao">
+        <h2 class="secao-titulo">Limites honestos</h2>
+        <div class="limites">
+          <div class="limite">
             <h3>O seletor é do navegador</h3>
             <p>
               A escolha de monitor ou janela é a do Chrome/Edge, sem miniaturas próprias. "Tela
               inteira" é um monitor por vez.
             </p>
           </div>
-          <div class="limit">
+          <div class="limite">
             <h3>Jogo em fullscreen exclusivo</h3>
             <p>
               Pode sair preto. Use o modo borderless ou janela. Conteúdo com DRM, como Netflix,
               também sai preto.
             </p>
           </div>
-          <div class="limit">
+          <div class="limite">
             <h3>TURN público de reserva</h3>
             <p>
               Se a conexão direta falhar (CGNAT, 4G, firewall rígido), o app tenta um TURN
@@ -287,14 +287,14 @@
               diagnóstico mostra qual rota foi usada.
             </p>
           </div>
-          <div class="limit">
+          <div class="limite">
             <h3>Celular só assiste</h3>
             <p>
               Assistir funciona no celular. Transmitir tela é feito pelo Chrome/Edge no
               computador.
             </p>
           </div>
-          <div class="limit">
+          <div class="limite">
             <h3>Uma cópia por espectador</h3>
             <p>
               Quem transmite envia o vídeo para cada pessoa que está assistindo. Com muita gente
@@ -302,7 +302,7 @@
               reduz a qualidade sozinho quando precisa.
             </p>
           </div>
-          <div class="limit">
+          <div class="limite">
             <h3>O link e o IP</h3>
             <p>
               O código da sala é a única proteção: quem tem o link entra. A conexão é direta
@@ -313,13 +313,13 @@
         </div>
       </section>
 
-      <footer class="footer">
+      <footer class="rodape">
         <span>Tela P2P · beta</span>
         <span>Sem áudio · sem chat · só compartilhamento de tela</span>
-        <span class="footer-legal">
-          <button id="link-termos-rodape" class="link-btn" type="button">Termos de uso</button>
-          <button id="link-privacidade-rodape" class="link-btn" type="button">Privacidade</button>
-          <a href="mailto:adrianogdr@proton.me" class="link-btn">Contato</a>
+        <span class="rodape-legal">
+          <button id="link-termos-rodape" class="link-botao" type="button">Termos de uso</button>
+          <button id="link-privacidade-rodape" class="link-botao" type="button">Privacidade</button>
+          <a href="mailto:adrianogdr@proton.me" class="link-botao">Contato</a>
         </span>
       </footer>
     </main>
