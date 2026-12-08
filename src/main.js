@@ -1346,6 +1346,17 @@ function atualizarStreamTile(tile, stream, assistindo = false) {
         tentarPlayTile(tile)
       }
     }, 500)
+
+    // Fallback extra: se após 5s não tiver frames, tenta tocar mesmo assim.
+    // Alguns navegadores/browsers não disparam loadeddata ou readyState fica preso,
+    // mas o stream está fluindo. Tenta play para não ficar no spinner eterno.
+    tile.timerFallbackPlay = setTimeout(() => {
+      if (tile.aguardando && !tile.aguardando.hidden) {
+        tile.aguardando.hidden = true
+        tile.video.hidden = false
+        tentarPlayTile(tile)
+      }
+    }, 5000)
   }
 }
 
@@ -1403,6 +1414,10 @@ function removerTile(userId) {
   if (tile.timerConexao) {
     clearInterval(tile.timerConexao)
     tile.timerConexao = null
+  }
+  if (tile.timerFallbackPlay) {
+    clearTimeout(tile.timerFallbackPlay)
+    tile.timerFallbackPlay = null
   }
   try {
     tile.video.pause()
@@ -1478,7 +1493,8 @@ function sincronizarGaleria() {
         qualidade: sala.presetAtual,
         conteudo: sala.conteudoAtual,
         desde: Date.now(),
-        stream: sala.streamLocal
+        stream: sala.streamLocal,
+        assistindo: true // Própria prévia sempre assistindo
       })
     }
   }
