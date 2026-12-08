@@ -38,13 +38,12 @@ export const MAX_TRANSMISSORES = 5
  * transmissao-encerrada-pelo-dono, erro, saiu.
  */
 export class Sala extends EventTarget {
-  constructor({ codigo, nome, auto = false, souCriador = false, chaveDono = '', limite = VAGAS_PADRAO }) {
+  constructor({ codigo, nome, auto = false, souCriador = false, limite = VAGAS_PADRAO }) {
     super()
     this.codigo = codigo
     this.nome = nome
     this.autoInicial = Boolean(auto)
     this.souCriadorInicial = Boolean(souCriador)
-    this.chaveDono = chaveDono
     this.limiteInicial = vagasValidas(limite)
     this.chegadas = new Map()
     this.expulsos = new Set()
@@ -198,6 +197,12 @@ export class Sala extends EventTarget {
     this.salaInfo = this.room.makeState('sala', { dono: null, limite: VAGAS_PADRAO })
     this.comando = this.room.makeAction('controle')
 
+    // Configura o perfil IMEDIATAMENTE (antes de room.ready) para evitar race:
+    // o evento 'transmissores' (replay) pode disparar durante a conexão,
+    // e sincronizarGaleria lê devoVer que precisa do perfil com auto=false.
+    this.perfil.set({ ...this.meuPerfil, nome: this.nome, auto: this.autoInicial })
+      .catch((erro) => console.warn('[sala] set perfil inicial falhou', erro))
+
     await this.room.ready
     this.self = await this.room.getSelf()
 
@@ -207,8 +212,6 @@ export class Sala extends EventTarget {
     Object.keys(this.room.getUsers()).forEach((userId, indice) => {
       this.chegadas.set(userId, Date.now() - 60_000 + indice)
     })
-
-    await this.perfil.set({ ...this.meuPerfil, nome: this.nome, auto: this.autoInicial })
     // Só o criador registra o dono e o limite; participantes nunca disputam essa função.
     if (this.souCriadorInicial && !this.dono) {
       try {
