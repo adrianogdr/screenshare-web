@@ -769,7 +769,7 @@ function renderParticipantes(lista, total, max) {
     els.contadorParticipantes.textContent = `${total}/${max}`
   }
   if (els.participantesContagem) {
-    els.participantesContagem.textContent = String(total)
+    els.participantesContagem.textContent = `${total}/${max}`
   }
   if (els.participantesVazio) {
     els.participantesVazio.hidden = total > 1
