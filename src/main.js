@@ -94,6 +94,8 @@ const els = {
   painelTransmitindo: $('painel-transmitindo'),
   transmitindoDetalhe: $('transmitindo-detalhe'),
   btnParar: $('btn-parar'),
+  btnAlternarPrevia: $('btn-alternar-previa'),
+  btnAlternarPreviaTexto: $('btn-alternar-previa-texto'),
   painelOcupado: $('painel-ocupado'),
   avisoCaptura: $('aviso-captura'),
 
@@ -1041,6 +1043,14 @@ function renderTransmissores() {
     els.transmitindoDetalhe.textContent = [rotulo, '30 fps', modo].filter(Boolean).join(' · ')
   }
 
+  // Botão de mostrar/ocultar a própria prévia
+  if (els.btnAlternarPrevia && els.btnAlternarPreviaTexto) {
+    const ligado = souTransmissor && verPropriaPrevia
+    els.btnAlternarPreviaTexto.textContent = ligado ? 'Ocultar prévia' : 'Mostrar prévia'
+    els.btnAlternarPrevia.title = ligado ? 'Ocultar a sua prévia' : 'Mostrar a sua prévia'
+    els.btnAlternarPrevia.setAttribute('aria-label', ligado ? 'Ocultar a sua prévia' : 'Mostrar a sua prévia')
+  }
+
   // Segmented controls: refletem a ESCOLHA da pessoa (o que será usado na
   // próxima transmissão). O estado da sala nunca sobrescreve esses botões,
   // senão clicar em "Jogo" também mudava a qualidade aparente.
@@ -1186,6 +1196,10 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
   video.playsInline = true
   video.setAttribute('playsinline', '')
   video.setAttribute('disablepictureinpicture', '')
+  // A moldura passa a seguir a proporção real do vídeo (nunca estica).
+  const aoMetadata = () => ajustarProporcaoVideo(tileRef)
+  video.addEventListener('loadedmetadata', aoMetadata)
+  video.addEventListener('resize', aoMetadata)
 
   const badge = document.createElement('span')
   badge.className = 'watching-badge'
@@ -1232,6 +1246,12 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
 
   corpo.append(watchBtn, watchingView)
   el.append(cabecalho, corpo)
+
+  // Referência usada pelos listeners do vídeo (o objeto tile nasce abaixo).
+  const tileRef = {
+    video,
+    videoWrapper
+  }
 
   const tile = {
     userId,
@@ -1284,6 +1304,25 @@ async function tentarPlayTile(tile, tentativa = 0) {
         if (tile.stream === stream) tentarPlayTile(tile, tentativa + 1)
       }, 600)
     }
+  }
+}
+
+/**
+ * Faz a moldura do vídeo seguir a proporção real da tela compartilhada
+ * (ex.: 1920×1080 → 16:9). A imagem nunca estica: ela só ganha ou perde
+ * tamanho conforme o espaço disponível no card.
+ */
+function ajustarProporcaoVideo(tile) {
+  const video = tile?.video
+  const wrapper = tile?.videoWrapper
+  if (!video || !wrapper) return
+
+  const largura = video.videoWidth || 0
+  const altura = video.videoHeight || 0
+  if (largura && altura) {
+    wrapper.style.setProperty('--video-ratio', `${largura} / ${altura}`)
+  } else {
+    wrapper.style.removeProperty('--video-ratio')
   }
 }
 
@@ -2143,6 +2182,16 @@ function configurarEventos() {
   els.btnTransmitirTela.addEventListener('click', () => iniciarTransmissao('monitor'))
   els.btnTransmitirJanela.addEventListener('click', () => iniciarTransmissao('window'))
   els.btnParar.addEventListener('click', pararTransmissao)
+
+  // Mostrar/ocultar a própria prévia enquanto transmite.
+  if (els.btnAlternarPrevia) {
+    els.btnAlternarPrevia.addEventListener('click', () => {
+      if (!sala?.souTransmissor) return
+      verPropriaPrevia = !verPropriaPrevia
+      renderTransmissores()
+      sincronizarGaleria()
+    })
+  }
 
   if (els.selVagas) {
     els.selVagas.addEventListener('change', async () => {
