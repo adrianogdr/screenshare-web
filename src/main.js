@@ -1252,6 +1252,12 @@ function criarTileIndicador({ userId, nome, qualidade, conteudo, desde }) {
   conteudoEl.append(ponto, nomeEl, qualEl, tempoEl, acaoEl)
   el.append(conteudoEl)
 
+  // Card inteiro é clicável para abrir o vídeo
+  el.addEventListener('click', () => {
+    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
+    if (transmissor) alternarTransmissor(transmissor)
+  })
+
   const tile = {
     userId,
     el,
