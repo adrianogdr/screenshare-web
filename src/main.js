@@ -1041,23 +1041,10 @@ function renderTransmissores() {
     els.transmitindoDetalhe.textContent = [rotulo, '30 fps', modo].filter(Boolean).join(' · ')
   }
 
-  // Segmented controls: qualidade
-  if (els.preset720 && els.preset1080) {
-    const ativo720 = sala.presetAtual === '720p30'
-    els.preset720.setAttribute('aria-checked', String(ativo720))
-    els.preset1080.setAttribute('aria-checked', String(!ativo720))
-    els.preset720.classList.toggle('ativo', ativo720)
-    els.preset1080.classList.toggle('ativo', !ativo720)
-  }
-
-  // Segmented controls: conteúdo
-  if (els.conteudoTexto && els.conteudoJogo) {
-    const ativoTexto = sala.conteudoAtual === 'texto'
-    els.conteudoTexto.setAttribute('aria-checked', String(ativoTexto))
-    els.conteudoJogo.setAttribute('aria-checked', String(!ativoTexto))
-    els.conteudoTexto.classList.toggle('ativo', ativoTexto)
-    els.conteudoJogo.classList.toggle('ativo', !ativoTexto)
-  }
+  // Segmented controls: refletem a ESCOLHA da pessoa (o que será usado na
+  // próxima transmissão). O estado da sala nunca sobrescreve esses botões,
+  // senão clicar em "Jogo" também mudava a qualidade aparente.
+  renderPresets()
 
   // Checkbox de modo automático (sidebar)
   if (els.chkAuto) {
@@ -1536,8 +1523,12 @@ function sincronizarGaleria() {
     }
   }
 
-  // Remove tiles de transmissores que saíram
-  const transmissorIds = new Set(transmissores.map(t => t.userId))
+  // Remove tiles de transmissores que saíram.
+  // A própria prévia NUNCA entra aqui: ela é controlada só por verPropriaPrevia,
+  // senão o card continuaria na tela depois de "ocultar prévia".
+  const transmissorIds = new Set(
+    transmissores.filter(t => !t.souEu).map(t => t.userId)
+  )
   if (verPropriaPrevia && sala.souTransmissor) {
     transmissorIds.add(sala.eu?.userId)
   }
