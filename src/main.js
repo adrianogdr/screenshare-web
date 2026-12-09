@@ -697,8 +697,23 @@ function ligarEventosSala(nova) {
     mostrarAvisoRelay()
   })
 
+  // Nada de falha silenciosa: qualquer erro da sala aparece na tela. Os casos
+  // com aviso próprio (sala cheia, conexão, relay) são tratados nos handlers
+  // acima; os demais caem aqui e viram aviso curto.
+  const errosComAvisoProprio = ['room-full', 'peer-connect-failed', 'relay-failed']
   nova.addEventListener('erro', (evento) => {
-    console.warn('[app] erro da sala', evento.detail)
+    const erro = evento.detail || {}
+    console.warn('[app] erro da sala', erro)
+    if (errosComAvisoProprio.includes(erro.code)) return
+
+    const mensagem = {
+      'handshake-failed': 'A negociação com um participante falhou (handshake). Tente recarregar a página.',
+      'decrypt-failed': 'Um participante envião dados que não deram para decriptar. Tente recarregar a página.',
+      'identity-failed': 'Não foi possível criar a identidade deste navegador. Tente em uma janela normal (sem anônimo).',
+      'banned': 'Você foi impedido de entrar nesta sala.'
+    }[erro.code] ?? `Erro na sala (${erro.code || 'desconhecido'}). Tente recarregar a página.`
+
+    toast(mensagem, 'erro')
   })
 }
 
