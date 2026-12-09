@@ -1315,7 +1315,10 @@ function ajustarProporcaoVideo(tile) {
 
   const largura = video.videoWidth || 0
   const altura = video.videoHeight || 0
-  if (largura && altura) {
+  // Só fontes largas (tela inteira, 16:9, ultrawide) definem a proporção da
+  // moldura. Fonte mais alta que larga (janela vertical) mantém a moldura
+  // retangular e o vídeo é encaixado dentro dela, sem esticar nem estufar.
+  if (largura && altura && largura >= altura) {
     wrapper.style.setProperty('--video-ratio', `${largura} / ${altura}`)
   } else {
     wrapper.style.removeProperty('--video-ratio')
