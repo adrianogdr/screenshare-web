@@ -548,7 +548,15 @@ async function entrarNaSala({ codigo, nome, chaveDono = '', limite = VAGAS_PADRA
   sala = nova
 
   try {
-    await nova.entrar()
+    // A sinalização pode ficar muda (relay público bloqueado na rede, VPN,
+    // proxy). Sem esse limite a tela ficaria "Conectando…" para sempre.
+    let timerEntrada = null
+    const estourouTempo = new Promise((resolve, rejeitar) => {
+      timerEntrada = setTimeout(() => rejeitar(new Error('TEMPO_ESGOTADO')), 20000)
+    })
+
+    await Promise.race([nova.entrar(), estourouTempo])
+    clearTimeout(timerEntrada)
 
     codigoConvite = codigo
     atualizarUrl(codigo)
@@ -560,6 +568,7 @@ async function entrarNaSala({ codigo, nome, chaveDono = '', limite = VAGAS_PADRA
     toast('Você entrou na sala.', 'sucesso')
   } catch (erro) {
     console.error('[app] não entrou na sala', erro)
+    clearTimeout(timerEntrada)
     sala = null
     try {
       await nova.sair()
@@ -568,10 +577,21 @@ async function entrarNaSala({ codigo, nome, chaveDono = '', limite = VAGAS_PADRA
     }
 
     mostrarEntrada()
-    els.entradaStatus.textContent =
-      'Não foi possível entrar na sala. Verifique a internet e tente de novo.'
+    const relays = nova.relays?.length ?? 0
+    const semSinalizacao = relays === 0
+
+    els.entradaStatus.textContent = erro?.message === 'TEMPO_ESGOTADO'
+      ? semSinalizacao
+        ? 'A sinalização não conectou (nenhum relay público respondeu). Isso costuma ser rede restritiva, VPN ou proxy. Tente outra rede ou desative a VPN.'
+        : 'A sinalização respondeu, mas a sala não abriu a tempo. Recarregue a página e tente de novo.'
+      : semSinalizacao
+        ? 'Não foi possível entrar: os relays de sinalização não responderam. Verifique a internet, VPN ou proxy.'
+        : 'Não foi possível entrar na sala. Verifique a internet e tente de novo. Se persistir, abra o Diagnóstico na sala.'
     els.entradaStatus.classList.add('erro')
-    toast('Não foi possível entrar na sala.', 'erro')
+    toast(
+      semSinalizacao ? 'Sinalização não conectou (0 relays).' : 'Não foi possível entrar na sala.',
+      'erro'
+    )
   } finally {
     setEntradaCarregando(false)
   }
@@ -1723,12 +1743,21 @@ function mostrarAvisoConexao({ nome, codigo, peerId, turnConfigurado }) {
     ? `${nome}${codigo ? ` (${codigo})` : ''}`
     : `o participante ${codigo || '—'}`
 
+  const relays = sala?.relays?.length ?? 0
+  const detalheSinalizacao = relays
+    ? `Sinalização OK (${relays} relay${relays > 1 ? 's' : ''}).`
+    : 'A sinalização também está sem relays: a internet de um dos lados pode estar bloqueando os relays públicos.'
+
   criarAviso(
     `conexao:${peerId || nome || 'peer'}`,
     `Não foi possível conectar com ${quem}`,
-    turnConfigurado
-      ? 'O TURN configurado também falhou. Confira a URL e as credenciais. Se um dos lados usa VPN (Cloudflare One Client, por exemplo), desative-a ou deixe só o modo DNS.'
-      : 'A rede pode ser restritiva (CGNAT, NAT simétrico ou VPN). Se alguém usa Cloudflare One Client, desative ou use o modo DNS apenas; senão é preciso configurar um TURN.'
+    [
+      turnConfigurado
+        ? 'O TURN configurado também falhou. Confira a URL e as credenciais.'
+        : 'A rede de um dos lados pode ser restritiva (CGNAT, NAT simétrico ou VPN) e não há TURN sobrando para religar.',
+      detalheSinalizacao,
+      'Abra o Diagnóstico para ver a rota (Direta ou TURN). Em VPN (Cloudflare One Client, por exemplo), desative ou use só o modo DNS.'
+    ].join(' ')
   )
 }
 

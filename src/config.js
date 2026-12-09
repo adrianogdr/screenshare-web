@@ -80,3 +80,24 @@ const turnConfigured = turnServer ? [turnServer] : ICE_SERVERS
 
 // TURN é opcional. Sem ele, redes com CGNAT/NAT simétrico podem não conectar.
 export const TURN_CONFIG = turnConfigured
+
+/**
+ * Relays Nostr de sinalização. Por padrão o Trystero usa uma lista pública
+ * grande (redundância 5). Em redes que bloqueiam esses relays (Wi-Fi corporativo,
+ * alguns países/VPN), dá para informar os seus por VITE_RELAY_URLS.
+ */
+const relayUrlsEnv = (import.meta.env.VITE_RELAY_URLS || '')
+  .split(',')
+  .map((url) => url.trim())
+  .filter(Boolean)
+
+const redundanciaEnv = Number(import.meta.env.VITE_RELAY_REDUNDANCY || 0)
+
+export const RELAY_CONFIG = relayUrlsEnv.length
+  ? {
+      urls: relayUrlsEnv,
+      ...(Number.isFinite(redundanciaEnv) && redundanciaEnv > 0
+        ? { redundancy: redundanciaEnv }
+        : {})
+    }
+  : null

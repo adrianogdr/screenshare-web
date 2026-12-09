@@ -1,5 +1,5 @@
 import { getRelaySockets, joinRoom } from 'trystero'
-import { APP_ID, MAX_PARTICIPANTES, TURN_CONFIG, VAGAS_PADRAO, vagasValidas } from './config.js'
+import { APP_ID, MAX_PARTICIPANTES, RELAY_CONFIG, TURN_CONFIG, VAGAS_PADRAO, vagasValidas } from './config.js'
 import {
   CONTEUDO_PADRAO,
   PRESET_PADRAO,
@@ -185,6 +185,7 @@ export class Sala extends EventTarget {
         appId: APP_ID,
         maxUsers: MAX_PARTICIPANTES,
         identity: 'none',
+        ...(RELAY_CONFIG ? { relayConfig: RELAY_CONFIG } : {}),
         ...(TURN_CONFIG.length ? { turnConfig: TURN_CONFIG } : {})
       },
       this.codigo
