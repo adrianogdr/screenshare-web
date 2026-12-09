@@ -1205,11 +1205,10 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
   badge.className = 'watching-badge'
   badge.textContent = souEu ? 'Sua prévia' : `Assistindo ${nome}`
 
-  const videoInfo = document.createElement('p')
-  videoInfo.className = 'video-info'
-  videoInfo.textContent = `${rotulo} · 30 fps`
+  // A informação de qualidade/fps já aparece no cabeçalho do card (AO VIVO +
+  // "1080p · 30 fps"), então nada é desenhado por cima do vídeo.
 
-  videoWrapper.append(video, badge, videoInfo)
+  videoWrapper.append(video, badge)
 
   const controlsBar = document.createElement('div')
   controlsBar.className = 'controls-bar'
@@ -1218,30 +1217,28 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
   routeInfo.className = 'route-info'
   routeInfo.textContent = 'P2P direto'
 
-  const pauseBtn = document.createElement('button')
-  pauseBtn.type = 'button'
-  pauseBtn.className = 'pause-btn'
-  if (souEu) {
-    pauseBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">visibility_off</span><span>Ocultar prévia</span>'
-    pauseBtn.title = 'Ocultar a sua prévia'
-    pauseBtn.setAttribute('aria-label', 'Ocultar a sua prévia')
-  } else {
+  // Só quem ASSISTE outra pessoa tem botão aqui. A própria prévia não leva
+  // "ocultar prévia" no card: esse controle já existe no painel de transmissão.
+  let pauseBtn = null
+  if (!souEu) {
+    pauseBtn = document.createElement('button')
+    pauseBtn.type = 'button'
+    pauseBtn.className = 'pause-btn'
     pauseBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">stop_circle</span><span>Parar de assistir</span>'
     pauseBtn.title = 'Parar de assistir'
     pauseBtn.setAttribute('aria-label', 'Parar de assistir')
-  }
-  pauseBtn.addEventListener('click', () => {
-    const transmissor = sala?.transmissores.find((t) => t.userId === userId)
-    if (transmissor) {
-      alternarTransmissor(transmissor)
-    } else if (souEu) {
-      verPropriaPrevia = false
-      renderTransmissores()
-      sincronizarGaleria()
-    }
-  })
+    pauseBtn.addEventListener('click', () => {
+      const transmissor = sala?.transmissores.find((t) => t.userId === userId)
+      if (transmissor) {
+        alternarTransmissor(transmissor)
+      } else {
+        sala?.alternarVista(userId, false)
+      }
+    })
 
-  controlsBar.append(routeInfo, pauseBtn)
+    controlsBar.append(routeInfo, pauseBtn)
+  }
+
   watchingView.append(videoWrapper, controlsBar)
 
   corpo.append(watchBtn, watchingView)
@@ -1265,7 +1262,6 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
     routeBadge,
     routeInfo,
     badgeEl: badge,
-    videoInfoEl: videoInfo,
     pauseBtn,
     maxBtn,
     fecharBtn,
@@ -1528,7 +1524,6 @@ function sincronizarGaleria() {
       const rotulo = rotuloTransmissao(t.qualidade, t.conteudo)
       tile.nomeEl.textContent = t.nome
       tile.metaTextEl.textContent = `${rotulo} · 30 fps`
-      tile.videoInfoEl.textContent = `${rotulo} · 30 fps`
       tile.badgeEl.textContent = `Assistindo ${t.nome}`
       if (t.desde) tile.desde = t.desde
     }
@@ -1556,7 +1551,6 @@ function sincronizarGaleria() {
         tile.nomeEl.textContent = 'Você (prévia)'
         const rotulo = rotuloTransmissao(sala.presetAtual, sala.conteudoAtual)
         tile.metaTextEl.textContent = `${rotulo} · 30 fps`
-        tile.videoInfoEl.textContent = `${rotulo} · 30 fps`
         atualizarEstadoTile(tile, true, sala.streamLocal)
       }
     }

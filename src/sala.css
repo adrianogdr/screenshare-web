@@ -739,24 +739,6 @@
   background: var(--color-primary);
 }
 
-.video-info {
-  position: absolute;
-  bottom: var(--space-gutter-sm);
-  left: var(--space-gutter-sm);
-  z-index: 1;
-  margin: 0;
-  padding: var(--space-gutter-xs) var(--space-gutter-sm);
-  border-radius: var(--radius-full);
-  background: rgba(8, 11, 16, 0.72);
-  border: 1px solid var(--color-outline-variant);
-  color: var(--color-on-surface);
-  font-family: var(--font-mono);
-  font-size: var(--text-label-sm);
-  line-height: var(--text-label-sm-line);
-  letter-spacing: var(--tracking-mono-sm);
-  backdrop-filter: blur(6px);
-}
-
 .controls-bar {
   display: flex;
   flex-wrap: wrap;
