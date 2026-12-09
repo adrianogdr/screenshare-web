@@ -1201,14 +1201,13 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
   video.addEventListener('loadedmetadata', aoMetadata)
   video.addEventListener('resize', aoMetadata)
 
-  const badge = document.createElement('span')
-  badge.className = 'watching-badge'
-  badge.textContent = souEu ? 'Sua prévia' : `Assistindo ${nome}`
+  // Nada é desenhado por cima do vídeo: nome, AO VIVO, qualidade e rota ficam
+  // no cabeçalho e na barra abaixo do card.
 
   // A informação de qualidade/fps já aparece no cabeçalho do card (AO VIVO +
   // "1080p · 30 fps"), então nada é desenhado por cima do vídeo.
 
-  videoWrapper.append(video, badge)
+  videoWrapper.append(video)
 
   const controlsBar = document.createElement('div')
   controlsBar.className = 'controls-bar'
@@ -1261,7 +1260,6 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
     metaTextEl,
     routeBadge,
     routeInfo,
-    badgeEl: badge,
     pauseBtn,
     maxBtn,
     fecharBtn,
@@ -1527,7 +1525,6 @@ function sincronizarGaleria() {
       const rotulo = rotuloTransmissao(t.qualidade, t.conteudo)
       tile.nomeEl.textContent = t.nome
       tile.metaTextEl.textContent = `${rotulo} · 30 fps`
-      tile.badgeEl.textContent = `Assistindo ${t.nome}`
       if (t.desde) tile.desde = t.desde
     }
   }
