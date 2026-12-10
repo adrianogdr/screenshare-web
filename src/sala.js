@@ -600,7 +600,14 @@ export class Sala extends EventTarget {
     const stream = await capturarTela(presetId, superficie, conteudoId)
 
     this.streamLocal = stream
-    this.superficie = superficie
+    // Superfície REAL da captura: o picker do Chrome tem abas de "tela inteira"
+    // e "janela" e ainda deixa trocar no meio. Usar o que foi clicado aqui
+    // fazia o botão de som aparecer na tela inteira (ou sumir na janela).
+    // 'monitor' = tela inteira; 'window' = janela (aí o som faz sentido).
+    const superficieReal = stream.getVideoTracks()?.[0]?.getSettings?.().displaySurface
+    this.superficie = superficieReal === 'window' || superficieReal === 'monitor'
+      ? superficieReal
+      : superficie
     this.presetAtual = presetId
     this.conteudoAtual = conteudoId
     this.bitrateAtual = bitrateParaResolucao(presetId)
@@ -724,7 +731,8 @@ export class Sala extends EventTarget {
       // Navegador que não deixa reajustar uma captura ativa: cai no caminho
       // antigo de parar e capturar de novo.
       console.warn('[sala] ajustar captura em andamento falhou; recapturando', erro)
-      const superficie = 'monitor'
+      // Mantém a superfície que a pessoa está usando, não força o monitor.
+      const superficie = this.superficie || 'monitor'
       const conteudo = this.conteudoAtual
       await this.pararTransmissao()
       await this.iniciarTransmissao({ preset: presetId, superficie, conteudo })
