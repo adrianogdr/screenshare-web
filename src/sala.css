@@ -718,6 +718,51 @@
   object-fit: contain;
 }
 
+/* Em tela cheia o card ocupa o monitor inteiro e o vídeo usa todo o espaço
+   disponível — a proporção é mantida pelo object-fit, sem esticar. */
+.transmission-card:fullscreen,
+.transmission-card:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  background: #000;
+}
+
+.transmission-card:fullscreen .card-body,
+.transmission-card:-webkit-full-screen .card-body {
+  min-height: 0;
+}
+
+.transmission-card:fullscreen .watch-btn,
+.transmission-card:fullscreen .watching-view,
+.transmission-card:-webkit-full-screen .watch-btn,
+.transmission-card:-webkit-full-screen .watching-view {
+  min-height: 0;
+}
+
+.transmission-card:fullscreen .video-wrapper,
+.transmission-card:-webkit-full-screen .video-wrapper {
+  flex: 1;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
+  background-image: none;
+}
+
+.transmission-card:fullscreen .controls-bar,
+.transmission-card:-webkit-full-screen .controls-bar {
+  padding: var(--space-gutter-sm) var(--space-gutter-md);
+}
+
+.transmission-card:fullscreen header,
+.transmission-card:-webkit-full-screen header {
+  border-bottom: 1px solid rgba(30, 41, 59, 0.6);
+}
+
 .controls-bar {
   display: flex;
   flex-wrap: wrap;
