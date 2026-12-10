@@ -610,19 +610,19 @@ export class Sala extends EventTarget {
     this.superficie = superficieReal === 'window' || superficieReal === 'monitor'
       ? superficieReal
       : superficie
-    // Áudio disponível nesta captura? 'browser' (aba do Chrome) e, no Windows,
-    // 'monitor' (som do sistema) e 'window' (Chrome 141+, também som do sistema)
-    // entregam uma faixa de áudio quando o Chrome oferece a opção.
+    // Áudio da captura: a pessoa decidiu no seletor do Chrome (a caixinha
+    // "compartilhar com som" na aba/janela/tela). O que ela escolher ali é o
+    // que vale: se marcou, o som já vai junto na transmissão; se não marcou,
+    // a captura vem sem áudio e ninguém ouve nada. Não existe segundo botão.
+    //
+    // A faixa continua na stream local desde o começo: assim quem entra na
+    // sala depois já recebe vídeo e som juntos, sem renegociar nada.
     const audioDaCaptura = stream.getAudioTracks()[0] || null
+    this.audioTrack = audioDaCaptura
+    this.somLigado = Boolean(audioDaCaptura)
     if (audioDaCaptura) {
-      this.audioTrack = audioDaCaptura
-      this.somLigado = false
-      // A faixa sai da stream local: assim ela NÃO entra na negociação e a
-      // transmissão começa sem som, como o projeto define. Continua viva,
-      // só fora do stream, e volta pelo botão.
-      stream.removeTrack(audioDaCaptura)
-      // Se a pessoa desmarcar o som no meio da captura (ou trocar a fonte),
-      // a faixa termina: aí o som fica indisponível sem parar o vídeo.
+      // Se a pessoa desligar o som no meio (pelo controle do próprio Chrome)
+      // a faixa termina: o vídeo continua, só o som fica indisponível.
       audioDaCaptura.addEventListener(
         'ended',
         () => {
@@ -641,10 +641,8 @@ export class Sala extends EventTarget {
       qualidade: presetId,
       conteudo: conteudoId,
       bitrate: this.bitrateAtual,
-      // Quem assiste mostra "Ouvir este" só quando a transmissão realmente
-      // tem áudio. Como o som começa desligado, isso é false no início e
-      // passa a true quando a pessoa clicar em "Transmitir som".
-      temAudio: false
+      // Quem assiste usa isso para mostrar "Ouvir este" no card.
+      temAudio: Boolean(audioDaCaptura)
     }
 
     const track = stream.getVideoTracks()[0]
@@ -667,9 +665,9 @@ export class Sala extends EventTarget {
         qualidade: presetId,
         conteudo: conteudoId,
         desde: Date.now(),
-        // Começa sem som: só passa a true quando a pessoa clicar em
-        // "Transmitir som" (`ligarSom` → `#atualizarTransmissao`).
-        temAudio: false
+        // Espelha a escolha da pessoa no seletor do Chrome: se ela marcou
+        // "compartilhar com som", quem assiste já sabe que tem áudio.
+        temAudio: Boolean(this.audioTrack)
       })
     } catch (erro) {
       this.#encerrarLocal()
@@ -837,18 +835,13 @@ export class Sala extends EventTarget {
 
   /* ------------------------------ áudio ---------------------------------- */
 
-  /** A pessoa está enviando som agora? */
-  get audioLigado() {
-    return this.somLigado
-  }
-
   /**
-   * Existe som nesta captura? Ou seja: a pessoa escolheu algo que o Chrome
-   * sabe capturar áudio — aba do Chrome, janela (som do sistema) ou tela
-   * inteira (se marcou "Compartilhar áudio do sistema").
+   * Existe som nesta captura? (a pessoa marcou "compartilhar com som" no
+   * seletor do Chrome). Usado pela interface para saber se a transmissão tem
+   * áudio.
    *
-   * Isso NÃO quer dizer que o som está ligado: ele só passa a ser enviado
-   * quando a pessoa clica em "Transmitir som" (`ligarSom`).
+   * NÃO existe botão de ligar/desligar som aqui: a escolha é do Chrome, feita
+   * antes da captura começar, e é ela que vale do início ao fim.
    */
   get temSomDisponivel() {
     return Boolean(this.audioTrack)
@@ -857,55 +850,6 @@ export class Sala extends EventTarget {
   /** Superfície da captura atual ('monitor', 'window', 'browser', …). */
   get superficieAtual() {
     return this.superficie
-  }
-
-  /**
-   * Coloca o som do conteúdo na transmissão. A faixa já existe (veio com a
-   * captura): ela entra na stream local — para quem entrar depois — e é
-   * ligada em cada peer já conectado pelo `#definirAudioPeer`, sem renegociar
-   * a conexão inteira.
-   *
-   * A transmissão de vídeo não é interrompida em nenhum momento.
-   */
-  async ligarSom() {
-    if (!this.streamLocal || !this.room) {
-      return { ok: false, codigo: 'sem-transmissao' }
-    }
-    const track = this.audioTrack
-    if (!track) {
-      return { ok: false, codigo: 'sem-audio-na-captura' }
-    }
-    if (this.somLigado) return { ok: true }
-
-    this.somLigado = true
-    this.streamLocal.addTrack(track)
-    for (const peerId of this.alvos) this.#definirAudioPeer(peerId, track)
-    if (this.metadata) this.metadata.temAudio = true
-    this.#atualizarTransmissao()
-
-    this.#emitir('audio-mudou', { ligado: true })
-    return { ok: true }
-  }
-
-  /** Desliga o som. A transmissão de vídeo continua normalmente. */
-  desligarSom() {
-    if (!this.somLigado) return { ok: true }
-    const track = this.audioTrack
-    this.somLigado = false
-
-    for (const peerId of this.alvos) this.#definirAudioPeer(peerId, null)
-    if (track) {
-      try {
-        this.streamLocal?.removeTrack(track)
-      } catch {
-        /* já estava fora */
-      }
-    }
-    if (this.metadata) this.metadata.temAudio = false
-    this.#atualizarTransmissao()
-
-    this.#emitir('audio-mudou', { ligado: false })
-    return { ok: true }
   }
 
   /**
@@ -920,48 +864,6 @@ export class Sala extends EventTarget {
     if (this.metadata) this.metadata.temAudio = false
     if (teveSom) {
       this.#emitir('audio-mudou', { ligado: false, motivo })
-    }
-  }
-
-  #atualizarTransmissao() {
-    this.transmissao
-      ?.set({
-        nome: this.nome,
-        qualidade: this.presetAtual,
-        conteudo: this.conteudoAtual,
-        desde: this.transmissao.get()?.desde || Date.now(),
-        temAudio: Boolean(this.metadata?.temAudio)
-      })
-      .catch((erro) => console.warn('[sala] atualizar transmissão falhou', erro))
-  }
-
-  /**
-   * Coloca (ou tira) a faixa de áudio em um peer já conectado. Usa
-   * `replaceTrack` para não renegociar; só na primeira vez o sender não
-   * existe e o `addTrack` renegocia uma única vez.
-   *
-   * O sender é procurado pelo TRANSCEIVER, não pelo track: quando a gente
-   * tira a faixa (`replaceTrack(null)`), o sender continua existindo mas com
-   * track nulo, e procurar por `sender.track?.kind === 'audio'` não acharia
-   * nada — aí ligar de novo criaria uma segunda faixa de áudio na mesma
-   * conexão e o som sairia duplicado.
-   */
-  #definirAudioPeer(peerId, track) {
-    const connection = this.room?.getPeers()?.[peerId]?.connection
-    if (!connection) return
-
-    try {
-      const transceiver = connection
-        .getTransceivers()
-        .find((item) => item.receiver?.track?.kind === 'audio')
-      if (track) {
-        if (transceiver) transceiver.sender.replaceTrack(track)
-        else connection.addTrack(track, this.streamLocal)
-      } else if (transceiver) {
-        transceiver.sender.replaceTrack(null)
-      }
-    } catch (erro) {
-      console.warn('[sala] áudio no peer falhou', erro)
     }
   }
 

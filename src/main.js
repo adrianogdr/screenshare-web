@@ -96,8 +96,6 @@ const els = {
   btnParar: $('btn-parar'),
   btnAlternarPrevia: $('btn-alternar-previa'),
   btnAlternarPreviaTexto: $('btn-alternar-previa-texto'),
-  btnAudio: $('btn-audio'),
-  btnAudioTexto: $('btn-audio-texto'),
   painelOcupado: $('painel-ocupado'),
   avisoCaptura: $('aviso-captura'),
 
@@ -656,9 +654,9 @@ function ligarEventosSala(nova) {
     sincronizarGaleria()
   })
 
-  // A faixa de áudio terminou no meio da transmissão (a pessoa desmarcou o som
-  // no Chrome ou trocou o que estava compartilhando). O vídeo continua: só o
-  // botão de som sai de cena e o foco de áudio é limpo.
+  // O som acabou no meio da transmissão (a pessoa desligou o som pelo controle
+  // do Chrome, ou trocou o que estava compartilhando). O vídeo continua: só o
+  // botão "Ouvir este" sai dos cards e o foco de áudio é limpo.
   nova.addEventListener('audio-mudou', () => {
     if (!ativa()) return
     renderTransmissores()
@@ -1068,63 +1066,6 @@ async function alternarTransmissor(transmissor) {
   sincronizarGaleria()
 }
 
-/**
- * Liga/desliga o som da transmissão. Usado pelo botão do painel de cima e
- * pelo ícone no cabeçalho do card da própria prévia.
- */
-async function alternarSomTransmissao() {
-  if (!sala?.souTransmissor) return
-
-  if (sala.audioLigado) {
-    sala.desligarSom()
-    renderTransmissores()
-    toast('Som desligado. A transmissão continua só com imagem.', 'aviso')
-    return
-  }
-
-  if (!sala.temSomDisponivel) {
-    // A captura veio sem áudio: o Chrome não ofereceu som para essa escolha.
-    toast(
-      'O Chrome não capturou o som desta tela. Para transmitir som, comece a transmissão de novo e marque "Compartilhar áudio".',
-      'erro',
-      6000
-    )
-    return
-  }
-
-  if (els.btnAudio) els.btnAudio.disabled = true
-  const resultado = await sala.ligarSom()
-  if (els.btnAudio) els.btnAudio.disabled = false
-  renderTransmissores()
-
-  if (!resultado?.ok) {
-    toast('Não foi possível ligar o som.', 'erro')
-    return
-  }
-
-  toast('Som do que está sendo compartilhado ligado na transmissão.', 'sucesso')
-}
-
-/** Mantém o ícone de som dos cards em sincronia com o estado da sala. */
-function atualizarBotoesAudioCards() {
-  for (const tile of tiles.values()) {
-    if (!tile?.audioCardBtn) continue
-
-    // Mesmo critério do botão do painel: só aparece quando a captura tem
-    // áudio disponível. A transmissão começa muda, então ele nasce apagado.
-    const mostrar = Boolean(sala?.souTransmissor && sala.temSomDisponivel)
-    tile.audioCardBtn.hidden = !mostrar
-    if (!mostrar) continue
-
-    const ligado = Boolean(sala?.audioLigado)
-    tile.audioCardBtn.classList.toggle('ativo', ligado)
-    tile.audioCardBtn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${ligado ? 'volume_off' : 'volume_up'}</span>`
-    const rotulo = ligado ? 'Desligar som' : 'Transmitir som'
-    tile.audioCardBtn.title = rotulo
-    tile.audioCardBtn.setAttribute('aria-label', rotulo)
-  }
-}
-
 function renderTransmissores() {
   if (!sala) return
 
@@ -1160,27 +1101,9 @@ function renderTransmissores() {
     els.btnAlternarPrevia.setAttribute('aria-label', ligado ? 'Ocultar a sua prévia' : 'Mostrar a sua prévia')
   }
 
-  // Botão de som: só quando a captura TEM áudio (aba do Chrome, janela ou tela
-  // inteira com "Compartilhar áudio do sistema" marcado). Não depende mais da
-  // superfície escolhida: quem transmite é que decide se manda o som ou não,
-  // e a transmissão começa sempre muda.
-  if (els.btnAudio && els.btnAudioTexto) {
-    const mostrar = souTransmissor && sala.temSomDisponivel
-    els.btnAudio.hidden = !mostrar
-    els.btnAudio.disabled = !souTransmissor
-    if (mostrar) {
-      const ligado = Boolean(sala.audioLigado)
-      els.btnAudioTexto.textContent = ligado ? 'Desligar som' : 'Transmitir som'
-      els.btnAudio.title = ligado
-        ? 'Parar de enviar o som (o vídeo continua)'
-        : 'Enviar o som do que está sendo compartilhado'
-      els.btnAudio.setAttribute('aria-label', els.btnAudio.title)
-      els.btnAudio.classList.toggle('ativo', ligado)
-    }
-  }
-
-  // Ícone de som dentro do card da própria prévia
-  atualizarBotoesAudioCards()
+  // Som: não existe botão de ligar/desligar aqui. A escolha é feita no
+  // seletor do Chrome ("compartilhar com som") antes da captura começar, e é
+  // ela que vale do início ao fim da transmissão. A interface não intervém.
 
   // Segmented controls: refletem a ESCOLHA da pessoa (o que será usado na
   // próxima transmissão). O estado da sala nunca sobrescreve esses botões,
@@ -1283,22 +1206,7 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
     }
   })
 
-  // Botão de som no cabeçalho do card (só na própria prévia de quem transmite):
-  // mesmo estilo do maximizar, mesma função do botão do painel de cima.
-  let audioCardBtn = null
-  if (souEu) {
-    audioCardBtn = document.createElement('button')
-    audioCardBtn.type = 'button'
-    audioCardBtn.className = 'card-action-btn'
-    audioCardBtn.hidden = true
-    audioCardBtn.title = 'Transmitir som'
-    audioCardBtn.setAttribute('aria-label', 'Transmitir som')
-    audioCardBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">volume_up</span>'
-    audioCardBtn.addEventListener('click', () => alternarSomTransmissao())
-    acoes.append(routeBadge, audioCardBtn, maxBtn, fecharBtn)
-  } else {
-    acoes.append(routeBadge, maxBtn, fecharBtn)
-  }
+  acoes.append(routeBadge, maxBtn, fecharBtn)
   cabecalho.append(broadcasterInfo, acoes)
 
   /* ---------------- Corpo ---------------- */
@@ -1427,7 +1335,6 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
     routeInfo,
     pauseBtn,
     audioBtn,
-    audioCardBtn,
     maxBtn,
     fecharBtn,
     stream: null,
@@ -1842,8 +1749,9 @@ function sincronizarGaleria() {
     timerGaleria = null
   }
 
-  // Cards recém-criados já entram com o ícone de som no estado certo.
-  atualizarBotoesAudioCards()
+  // Cards recém-criados já entram no estado certo (quem assiste vê "Ouvir este"
+  // só quando a transmissão tem áudio).
+  for (const tile of tiles.values()) configurarAudioTile(tile, tile.stream)
 }
 
 function atualizarStatsPalco(resumo) {
@@ -2455,11 +2363,6 @@ function configurarEventos() {
       renderTransmissores()
       sincronizarGaleria()
     })
-  }
-
-  // Ligar/desligar o som da transmissão (botão do painel e o ícone no card).
-  if (els.btnAudio) {
-    els.btnAudio.addEventListener('click', () => alternarSomTransmissao())
   }
 
   if (els.selVagas) {
