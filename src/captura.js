@@ -232,6 +232,28 @@ export async function aplicarLimitesDeEncode(connection, preset, opcoes = {}) {
   return aplicou
 }
 
+/**
+ * Captura só o áudio do microfone. É a fonte usada quando a pessoa liga
+ * "Transmitir som" — o Chrome não entrega áudio do sistema ao compartilhar
+ * uma janela/tela no Windows (só ao compartilhar uma aba do Chrome).
+ */
+export async function capturarAudioMicrofone() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    const erro = new Error('Este navegador não permite capturar áudio.')
+    erro.code = 'SEM_SUPORTE'
+    throw erro
+  }
+
+  return navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
+    },
+    video: false
+  })
+}
+
 export function pararStream(stream) {
   stream?.getTracks().forEach((track) => {
     try {

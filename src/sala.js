@@ -6,6 +6,7 @@ import {
   PRESETS,
   aplicarLimitesDeEncode,
   bitrateParaResolucao,
+  capturarAudioMicrofone,
   capturarTela,
   conteudoValido,
   pararStream,
@@ -55,6 +56,9 @@ export class Sala extends EventTarget {
     this.comando = null
     this.salaInfo = null
     this.streamLocal = null
+    this.superficie = null
+    this.audioTrack = null
+    this.audioFonte = null
     this.presetAtual = PRESET_PADRAO
     this.conteudoAtual = CONTEUDO_PADRAO
     this.bitrateAtual = PRESETS[PRESET_PADRAO].bitrate
@@ -354,6 +358,18 @@ export class Sala extends EventTarget {
   #aoReceberStream(stream, { peerId, userId, metadata }) {
     const dono = metadata?.dono || userId
     const track = stream.getVideoTracks()[0]
+    const anterior = this.recebidos.get(dono)
+
+    // Faixa nova chegando depois do vídeo (o transmissor ligou o som no meio
+    // da transmissão): junta na mesma stream para não perder o vídeo.
+    if (anterior && !track) {
+      for (const nova of stream.getTracks()) {
+        if (!anterior.stream.getTracks().includes(nova)) anterior.stream.addTrack(nova)
+      }
+      if (anterior.mostrando) this.#emitirStreamRemoto(dono, anterior)
+      return
+    }
+
     if (!track) return
 
     // Guarda sempre, mesmo se a pessoa não está assistindo agora: o track
@@ -584,6 +600,7 @@ export class Sala extends EventTarget {
     const stream = await capturarTela(presetId, superficie, conteudoId)
 
     this.streamLocal = stream
+    this.superficie = superficie
     this.presetAtual = presetId
     this.conteudoAtual = conteudoId
     this.bitrateAtual = bitrateParaResolucao(presetId)
@@ -750,6 +767,9 @@ export class Sala extends EventTarget {
     const stream = this.streamLocal
     this.streamLocal = null
     this.metadata = null
+    this.audioTrack = null
+    this.audioFonte = null
+    this.superficie = null
 
     try {
       this.room?.removeStream(stream)
@@ -776,6 +796,104 @@ export class Sala extends EventTarget {
   }
 
   /* --------------------------- distribuição ------------------------------- */
+
+  /* ------------------------------ áudio ---------------------------------- */
+
+  /** A pessoa está enviando som agora? */
+  get audioLigado() {
+    return Boolean(this.audioTrack)
+  }
+
+  /** Superfície da captura atual ('monitor', 'window', …). */
+  get superficieAtual() {
+    return this.superficie
+  }
+
+  /**
+   * Liga o áudio da transmissão. Sempre começa sem som (a captura é só vídeo),
+   * então o som entra por aqui:
+   *   1. faixa de áudio que veio com a captura (aba do Chrome, quando existe);
+   *   2. microfone, que é o caminho que funciona no Windows.
+   */
+  async ligarAudio() {
+    if (!this.streamLocal || !this.room) {
+      return { ok: false, codigo: 'sem-transmissao' }
+    }
+    if (this.audioTrack) return { ok: true }
+
+    let track = this.streamLocal.getAudioTracks()[0] || null
+    let fonte = 'captura'
+
+    if (!track) {
+      try {
+        const microfone = await capturarAudioMicrofone()
+        track = microfone.getAudioTracks()[0] || null
+        fonte = 'microfone'
+      } catch (erro) {
+        return {
+          ok: false,
+          codigo: erro?.name === 'NotAllowedError' ? 'permissao-negada' : 'audio-indisponivel'
+        }
+      }
+    }
+
+    if (!track) return { ok: false, codigo: 'audio-indisponivel' }
+
+    this.audioTrack = track
+    this.audioFonte = fonte
+    // Entra na stream local: peers que entrarem depois já recebem com áudio.
+    this.streamLocal.addTrack(track)
+    for (const peerId of this.alvos) this.#definirAudioPeer(peerId, track)
+
+    this.#emitir('audio-mudou', { ligado: true, fonte })
+    return { ok: true, fonte }
+  }
+
+  /** Desliga o som (a transmissão de vídeo continua normalmente). */
+  desligarAudio() {
+    const track = this.audioTrack
+    this.audioTrack = null
+    this.audioFonte = null
+
+    if (track) {
+      for (const peerId of this.alvos) this.#definirAudioPeer(peerId, null)
+      try {
+        this.streamLocal?.removeTrack(track)
+      } catch {
+        /* ignore */
+      }
+      try {
+        track.stop()
+      } catch {
+        /* ignore */
+      }
+    }
+
+    this.#emitir('audio-mudou', { ligado: false })
+    return { ok: true }
+  }
+
+  /**
+   * Coloca (ou tira) a faixa de áudio em um peer já conectado. Usa
+   * `replaceTrack` para não renegociar; só na primeira vez o sender não
+   * existe e o `addTrack` renegocia uma única vez.
+   */
+  #definirAudioPeer(peerId, track) {
+    const connection = this.room?.getPeers()?.[peerId]?.connection
+    if (!connection) return
+
+    try {
+      const sender = connection.getSenders().find((item) => item.track?.kind === 'audio')
+      if (track) {
+        if (sender) sender.replaceTrack(track)
+        else connection.addTrack(track, this.streamLocal)
+      } else if (sender) {
+        sender.replaceTrack(null)
+      }
+    } catch (erro) {
+      console.warn('[sala] áudio no peer falhou', erro)
+    }
+  }
 
   #sincronizarAlvos() {
     if (!this.room || !this.streamLocal) return

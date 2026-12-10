@@ -89,7 +89,7 @@ export const POLITICA_PRIVACIDADE = `
 <ul>
   <li>Nome real, CPF, e-mail, telefone, endereço.</li>
   <li>Senhas, credenciais, chaves criptográficas suas.</li>
-  <li>Conteúdo das transmissões (vídeo, áudio — o app nem tem áudio).</li>
+  <li>Conteúdo das transmissões (vídeo e, se você ligar, áudio do microfone).</li>
   <li>Histórico de salas, participantes, mensagens (não há chat).</li>
   <li>Cookies de rastreamento, analytics, pixels, fingerprinting.</li>
 </ul>

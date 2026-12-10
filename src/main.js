@@ -96,6 +96,8 @@ const els = {
   btnParar: $('btn-parar'),
   btnAlternarPrevia: $('btn-alternar-previa'),
   btnAlternarPreviaTexto: $('btn-alternar-previa-texto'),
+  btnAudio: $('btn-audio'),
+  btnAudioTexto: $('btn-audio-texto'),
   painelOcupado: $('painel-ocupado'),
   avisoCaptura: $('aviso-captura'),
 
@@ -1086,6 +1088,20 @@ function renderTransmissores() {
     els.btnAlternarPrevia.setAttribute('aria-label', ligado ? 'Ocultar a sua prévia' : 'Mostrar a sua prévia')
   }
 
+  // Botão de som: só no compartilhamento de janela (onde dá para enviar áudio)
+  if (els.btnAudio && els.btnAudioTexto) {
+    const mostrar = souTransmissor && sala.superficieAtual === 'window' && podeTransmitir
+    els.btnAudio.hidden = !mostrar
+    els.btnAudio.disabled = !souTransmissor
+    if (mostrar) {
+      const ligado = Boolean(sala.audioLigado)
+      els.btnAudioTexto.textContent = ligado ? 'Desligar som' : 'Transmitir som'
+      els.btnAudio.title = ligado ? 'Parar de enviar o som' : 'Enviar o som junto com a transmissão'
+      els.btnAudio.setAttribute('aria-label', els.btnAudio.title)
+      els.btnAudio.classList.toggle('ativo', ligado)
+    }
+  }
+
   // Segmented controls: refletem a ESCOLHA da pessoa (o que será usado na
   // próxima transmissão). O estado da sala nunca sobrescreve esses botões,
   // senão clicar em "Jogo" também mudava a qualidade aparente.
@@ -1270,7 +1286,29 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
       }
     })
 
-    controlsBar.append(routeInfo, pauseBtn)
+    // Botão de som: só para quem assiste outra pessoa (na própria prévia o som
+    // tocando seria eco).
+    let audioBtn = null
+    if (!souEu) {
+      audioBtn = document.createElement('button')
+      audioBtn.type = 'button'
+      audioBtn.className = 'audio-btn'
+      audioBtn.hidden = true
+      audioBtn.innerHTML =
+        '<span class="material-symbols-outlined" aria-hidden="true">volume_up</span><span>Ativar som</span>'
+      audioBtn.title = 'Ativar o som da transmissão'
+      audioBtn.setAttribute('aria-label', 'Ativar o som da transmissão')
+      audioBtn.addEventListener('click', () => {
+        const video = tile.video
+        if (!video) return
+        const ligar = video.muted
+        video.muted = !ligar
+        if (ligar) video.play().catch(() => {})
+        atualizarBotaoAudioTile(tile)
+      })
+    }
+
+    controlsBar.append(audioBtn, routeInfo, pauseBtn)
   }
 
   watchingView.append(videoWrapper, controlsBar)
@@ -1296,6 +1334,7 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
     routeBadge,
     routeInfo,
     pauseBtn,
+    audioBtn,
     maxBtn,
     fecharBtn,
     stream: null,
@@ -1337,6 +1376,50 @@ async function tentarPlayTile(tile, tentativa = 0) {
 }
 
 /**
+ * Configura o som de um card. Quem transmite nunca ouve a própria prévia
+ * (eco). Quem assiste tenta tocar com som; se o navegador barrar o autoplay
+ * com áudio, volta a mudo e mostra o botão "Ativar som".
+ */
+function configurarAudioTile(tile, stream) {
+  const video = tile?.video
+  if (!video) return
+
+  const temAudio = Boolean(stream?.getAudioTracks?.().length)
+  tile.temAudio = temAudio
+
+  if (!temAudio || tile.souEu) {
+    video.muted = true
+    atualizarBotaoAudioTile(tile)
+    return
+  }
+
+  video.muted = false
+  const tentar = () => video.play().catch(() => {})
+  video.play().catch(() => {
+    // Autoplay com som bloqueado: fica mudo e espera o clique no botão.
+    video.muted = true
+    tentar()
+    atualizarBotaoAudioTile(tile)
+  })
+  atualizarBotaoAudioTile(tile)
+}
+
+/** Atualiza o rótulo/estado do botão de som do card. */
+function atualizarBotaoAudioTile(tile) {
+  if (!tile?.audioBtn) return
+
+  const mudo = Boolean(tile.video?.muted)
+  tile.audioBtn.hidden = !tile.temAudio
+  if (tile.temAudio) {
+    tile.audioBtn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${mudo ? 'volume_up' : 'volume_off'}</span><span>${mudo ? 'Ativar som' : 'Silenciar'}</span>`
+    const rotulo = mudo ? 'Ativar o som da transmissão' : 'Silenciar o som'
+    tile.audioBtn.title = rotulo
+    tile.audioBtn.setAttribute('aria-label', rotulo)
+    tile.audioBtn.classList.toggle('ativo', !mudo)
+  }
+}
+
+/**
  * Faz a moldura do vídeo seguir a proporção real da tela compartilhada
  * (ex.: 1920×1080 → 16:9). A imagem nunca estica: ela só ganha ou perde
  * tamanho conforme o espaço disponível no card.
@@ -1363,6 +1446,8 @@ function atualizarStreamTile(tile, stream) {
 
   if (tile.stream === stream && tile.video.srcObject === stream) {
     if (stream && tile.video.paused) tentarPlayTile(tile)
+    // O som pode ter sido ligado no meio da transmissão: reavalia aqui.
+    configurarAudioTile(tile, stream)
     return
   }
 
@@ -1392,6 +1477,7 @@ function atualizarStreamTile(tile, stream) {
     }
 
     tentarPlayTile(tile)
+    configurarAudioTile(tile, stream)
   } else {
     try {
       tile.video.pause()
@@ -2228,6 +2314,41 @@ function configurarEventos() {
       verPropriaPrevia = !verPropriaPrevia
       renderTransmissores()
       sincronizarGaleria()
+    })
+  }
+
+  // Ligar/desligar o som da transmissão (só aparece no compartilhamento de
+  // janela, que é onde faz sentido enviar áudio).
+  if (els.btnAudio) {
+    els.btnAudio.addEventListener('click', async () => {
+      if (!sala?.souTransmissor) return
+      if (sala.audioLigado) {
+        sala.desligarAudio()
+        renderTransmissores()
+        return
+      }
+
+      els.btnAudio.disabled = true
+      const resultado = await sala.ligarAudio()
+      els.btnAudio.disabled = false
+      renderTransmissores()
+
+      if (!resultado?.ok) {
+        const mensagem = {
+          'permissao-negada': 'Sem permissão do microfone. Aceite o pedido do navegador ou use outra fonte de som.',
+          'audio-indisponivel': 'Nenhuma fonte de áudio disponível neste navegador.',
+          'sem-transmissao': 'Comece uma transmissão antes de ligar o som.'
+        }[resultado?.codigo] ?? 'Não foi possível ligar o som.'
+        toast(mensagem, 'erro')
+        return
+      }
+
+      toast(
+        resultado.fonte === 'microfone'
+          ? 'Som do microfone ligado na transmissão.'
+          : 'Som da captura ligado na transmissão.',
+        'sucesso'
+      )
     })
   }
 

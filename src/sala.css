@@ -778,6 +778,44 @@
   color: var(--color-on-surface-variant);
 }
 
+/* Botão de som do card (só para quem assiste) */
+
+.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-gutter-xs);
+  padding: var(--space-gutter-xs) var(--space-gutter-sm);
+  border-radius: var(--radius-base);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-container-high);
+  color: var(--color-on-secondary);
+  font-family: var(--font-label);
+  font-size: var(--text-label-sm);
+  line-height: var(--text-label-sm-line);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-state-change) var(--ease-state-change),
+    background-color var(--duration-state-change) var(--ease-state-change),
+    color var(--duration-state-change) var(--ease-state-change);
+}
+
+.audio-btn .material-symbols-outlined {
+  font-size: var(--text-body-md);
+}
+
+.audio-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-on-surface);
+}
+
+.audio-btn.ativo {
+  background: var(--color-primary-container);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary-container);
+}
+
 .pause-btn {
   display: inline-flex;
   align-items: center;
@@ -1348,6 +1386,16 @@
 
   .transmission-card header {
     padding: var(--space-gutter-sm);
+  }
+
+  .controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .controls-bar .audio-btn,
+  .controls-bar .pause-btn {
+    width: 100%;
   }
 
   .pix-card-body {
