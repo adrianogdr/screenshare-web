@@ -171,6 +171,12 @@ let timerGaleria = null
 let urlBasePublica = PUBLIC_URL || ''
 let tunelIniciando = false
 
+// Som de QUAL transmissão está tocando no meu navegador. Com mais de uma
+// transmissão com áudio, tocar todas ao mesmo tempo viraria bagunça (e o
+// áudio de uma transmissão voltaria em loop pelo som do sistema).
+// null = nenhuma. Só quem assiste usa isso: na própria prévia nunca toca som.
+let audioFoco = null
+
 const tiles = new Map()
 const streamsRemotos = new Map()
 const avisosMostrados = new Set()
@@ -650,6 +656,15 @@ function ligarEventosSala(nova) {
     sincronizarGaleria()
   })
 
+  // A faixa de áudio terminou no meio da transmissão (a pessoa desmarcou o som
+  // no Chrome ou trocou o que estava compartilhando). O vídeo continua: só o
+  // botão de som sai de cena e o foco de áudio é limpo.
+  nova.addEventListener('audio-mudou', () => {
+    if (!ativa()) return
+    renderTransmissores()
+    sincronizarGaleria()
+  })
+
   nova.addEventListener('transmissao-encerrada-pelo-dono', (evento) => {
     if (!ativa()) return
     const { souAlvo, nomeAlvo, nomeDono } = evento.detail || {}
@@ -1061,32 +1076,33 @@ async function alternarSomTransmissao() {
   if (!sala?.souTransmissor) return
 
   if (sala.audioLigado) {
-    sala.desligarAudio()
+    sala.desligarSom()
     renderTransmissores()
+    toast('Som desligado. A transmissão continua só com imagem.', 'aviso')
+    return
+  }
+
+  if (!sala.temSomDisponivel) {
+    // A captura veio sem áudio: o Chrome não ofereceu som para essa escolha.
+    toast(
+      'O Chrome não capturou o som desta tela. Para transmitir som, comece a transmissão de novo e marque "Compartilhar áudio".',
+      'erro',
+      6000
+    )
     return
   }
 
   if (els.btnAudio) els.btnAudio.disabled = true
-  const resultado = await sala.ligarAudio()
+  const resultado = await sala.ligarSom()
   if (els.btnAudio) els.btnAudio.disabled = false
   renderTransmissores()
 
   if (!resultado?.ok) {
-    const mensagem = {
-      'permissao-negada': 'Sem permissão do microfone. Aceite o pedido do navegador ou use outra fonte de som.',
-      'audio-indisponivel': 'Nenhuma fonte de áudio disponível neste navegador.',
-      'sem-transmissao': 'Comece uma transmissão antes de ligar o som.'
-    }[resultado?.codigo] ?? 'Não foi possível ligar o som.'
-    toast(mensagem, 'erro')
+    toast('Não foi possível ligar o som.', 'erro')
     return
   }
 
-  toast(
-    resultado.fonte === 'microfone'
-      ? 'Som do microfone ligado na transmissão.'
-      : 'Som da captura ligado na transmissão.',
-    'sucesso'
-  )
+  toast('Som do que está sendo compartilhado ligado na transmissão.', 'sucesso')
 }
 
 /** Mantém o ícone de som dos cards em sincronia com o estado da sala. */
@@ -1094,7 +1110,9 @@ function atualizarBotoesAudioCards() {
   for (const tile of tiles.values()) {
     if (!tile?.audioCardBtn) continue
 
-    const mostrar = Boolean(sala?.souTransmissor && sala.superficieAtual === 'window')
+    // Mesmo critério do botão do painel: só aparece quando a captura tem
+    // áudio disponível. A transmissão começa muda, então ele nasce apagado.
+    const mostrar = Boolean(sala?.souTransmissor && sala.temSomDisponivel)
     tile.audioCardBtn.hidden = !mostrar
     if (!mostrar) continue
 
@@ -1142,15 +1160,20 @@ function renderTransmissores() {
     els.btnAlternarPrevia.setAttribute('aria-label', ligado ? 'Ocultar a sua prévia' : 'Mostrar a sua prévia')
   }
 
-  // Botão de som: só no compartilhamento de janela (onde dá para enviar áudio)
+  // Botão de som: só quando a captura TEM áudio (aba do Chrome, janela ou tela
+  // inteira com "Compartilhar áudio do sistema" marcado). Não depende mais da
+  // superfície escolhida: quem transmite é que decide se manda o som ou não,
+  // e a transmissão começa sempre muda.
   if (els.btnAudio && els.btnAudioTexto) {
-    const mostrar = souTransmissor && sala.superficieAtual === 'window' && podeTransmitir
+    const mostrar = souTransmissor && sala.temSomDisponivel
     els.btnAudio.hidden = !mostrar
     els.btnAudio.disabled = !souTransmissor
     if (mostrar) {
       const ligado = Boolean(sala.audioLigado)
       els.btnAudioTexto.textContent = ligado ? 'Desligar som' : 'Transmitir som'
-      els.btnAudio.title = ligado ? 'Parar de enviar o som' : 'Enviar o som junto com a transmissão'
+      els.btnAudio.title = ligado
+        ? 'Parar de enviar o som (o vídeo continua)'
+        : 'Enviar o som do que está sendo compartilhado'
       els.btnAudio.setAttribute('aria-label', els.btnAudio.title)
       els.btnAudio.classList.toggle('ativo', ligado)
     }
@@ -1367,15 +1390,12 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
     audioBtn.hidden = true
     audioBtn.innerHTML =
       '<span class="material-symbols-outlined" aria-hidden="true">volume_up</span><span>Ativar som</span>'
-    audioBtn.title = 'Ativar o som da transmissão'
-    audioBtn.setAttribute('aria-label', 'Ativar o som da transmissão')
+    audioBtn.title = 'Ouvir o som desta transmissão'
+    audioBtn.setAttribute('aria-label', 'Ouvir o som desta transmissão')
     audioBtn.addEventListener('click', () => {
-      const video = tile.video
-      if (!video) return
-      const ligar = video.muted
-      video.muted = !ligar
-      if (ligar) video.play().catch(() => {})
-      atualizarBotaoAudioTile(tile)
+      // Um só card toca por vez: clicar no que já está tocando desliga tudo,
+      // clicar em outro passa o som para ele (e o anterior silencia sozinho).
+      definirAudioFoco(tile.userId)
     })
 
     controlsBar.append(audioBtn, routeInfo, pauseBtn)
@@ -1449,47 +1469,91 @@ async function tentarPlayTile(tile, tentativa = 0) {
 }
 
 /**
- * Configura o som de um card. Quem transmite nunca ouve a própria prévia
- * (eco). Quem assiste tenta tocar com som; se o navegador barrar o autoplay
- * com áudio, volta a mudo e mostra o botão "Ativar som".
+ * Configura o som de um card.
+ *
+ * A própria prévia NUNCA toca som (eco). Quem assiste ganha o som de uma
+ * transmissão por vez — a que está no `audioFoco`. Se o áudio só chegou agora
+ * (a pessoa clicou em "Transmitir som" no meio da transmissão) e ninguém tem
+ * foco ainda, essa passa a ser a que toca.
  */
 function configurarAudioTile(tile, stream) {
   const video = tile?.video
   if (!video) return
 
   const temAudio = Boolean(stream?.getAudioTracks?.().length)
+  const ganhouAudio = temAudio && !tile.temAudio
   tile.temAudio = temAudio
 
   if (!temAudio || tile.souEu) {
+    // Perdeu o áudio no meio (transmissor desligou ou parou): se era o foco,
+    // ele morre para não sobrar um card que diz "Silenciar" sem som nenhum.
+    if (audioFoco === tile.userId) audioFoco = null
     video.muted = true
     atualizarBotaoAudioTile(tile)
     return
   }
 
-  video.muted = false
-  const tentar = () => video.play().catch(() => {})
-  video.play().catch(() => {
-    // Autoplay com som bloqueado: fica mudo e espera o clique no botão.
-    video.muted = true
-    tentar()
-    atualizarBotaoAudioTile(tile)
-  })
-  atualizarBotaoAudioTile(tile)
+  // Primeiro card com áudio da galeria: vira o foco automaticamente, porque
+  // ninguém clica em "Ouvir este" quando só tem uma transmissão.
+  if (ganhouAudio && !audioFoco && !tile.souEu) {
+    audioFoco = tile.userId
+  }
+  if (audioFoco === tile.userId && tile.souEu) audioFoco = null
+
+  aplicarAudioNoTile(tile)
 }
 
 /** Atualiza o rótulo/estado do botão de som do card. */
 function atualizarBotaoAudioTile(tile) {
   if (!tile?.audioBtn) return
 
-  const mudo = Boolean(tile.video?.muted)
-  tile.audioBtn.hidden = !tile.temAudio
-  if (tile.temAudio) {
-    tile.audioBtn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${mudo ? 'volume_up' : 'volume_off'}</span><span>${mudo ? 'Ativar som' : 'Silenciar'}</span>`
-    const rotulo = mudo ? 'Ativar o som da transmissão' : 'Silenciar o som'
+  const temAudio = Boolean(tile.temAudio)
+  const tocando = Boolean(taTocando(tile))
+  tile.audioBtn.hidden = !temAudio
+  if (temAudio) {
+    tile.audioBtn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${tocando ? 'volume_off' : 'volume_up'}</span><span>${tocando ? 'Silenciar' : 'Ouvir este'}</span>`
+    const rotulo = tocando ? 'Silenciar o som desta transmissão' : 'Ouvir o som desta transmissão'
     tile.audioBtn.title = rotulo
     tile.audioBtn.setAttribute('aria-label', rotulo)
-    tile.audioBtn.classList.toggle('ativo', !mudo)
+    tile.audioBtn.classList.toggle('ativo', tocando)
   }
+}
+
+/**
+ * O som da transmissão está tocando no meu navegador agora?
+ *
+ * Só um card toca por vez (`audioFoco`); os outros ficam mudos. Quando duas
+ * transmissões com áudio existem, quem escolhe qual ouvir é quem assiste.
+ */
+function taTocando(tile) {
+  if (!tile || tile.souEu) return false
+  if (!tile.temAudio) return false
+  return audioFoco === tile.userId
+}
+
+/** Troca (ou limpa) qual transmissão tem som e refaz os cards. */
+function definirAudioFoco(userId) {
+  if (audioFoco === userId) {
+    audioFoco = null
+  } else {
+    audioFoco = userId
+    // Se a transmissão escolhida não tiver áudio, o foco morre na hora e os
+    // cards voltam ao normal — ninguém fica com um botão "Silenciar" inútil.
+    if (audioFoco && !tiles.get(audioFoco)?.temAudio) audioFoco = null
+  }
+
+  for (const tile of tiles.values()) aplicarAudioNoTile(tile)
+}
+
+/** Aplica o estado de som em um card: mudo em tudo, menos no foco. */
+function aplicarAudioNoTile(tile) {
+  const video = tile?.video
+  if (!video) return
+
+  const deveTocar = taTocando(tile)
+  video.muted = !deveTocar
+  if (deveTocar) video.play().catch(() => {})
+  atualizarBotaoAudioTile(tile)
 }
 
 /**

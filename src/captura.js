@@ -1,5 +1,6 @@
 // Captura de tela e limites de encode.
-// Regra do projeto: somente vídeo, 30 fps travado, sem áudio.
+// Regra do projeto: vídeo a 30 fps travado, sem câmera, e áudio do conteúdo
+// capturado (só é ENVIADO quando a pessoa clicar em "Transmitir som").
 
 export const PRESETS = {
   '720p30': {
@@ -81,6 +82,21 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
     throw erro
   }
 
+  // Áudio do CONTEÚDO compartilhado (som do jogo, do vídeo da aba, do sistema).
+  // Sem processamento de voz: eco cancelamento / supressão de ruído / AGC
+  // estragam música e som de jogo, deixando tudo fino e metálico.
+  // suppressLocalAudioPlayback: false mantém o som tocando em quem transmite
+  // (sem isso a pessoa fica muda para o próprio computador).
+  //
+  // O áudio só é ENVIADO quando a pessoa clicar em "Transmitir som": aqui ele
+  // só é pedido para existir. Quem nunca apertar o botão transmite só imagem.
+  const audio = {
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false,
+    suppressLocalAudioPlayback: false
+  }
+
   const comTeto = {
     video: {
       frameRate: { ideal: 30, max: 30 },
@@ -91,10 +107,13 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
       height: { ideal: preset.altura, max: preset.altura },
       displaySurface: superficie
     },
-    audio: false,
+    audio,
     selfBrowserSurface: 'exclude',
     surfaceSwitching: 'include',
-    systemAudio: 'exclude'
+    systemAudio: 'include',
+    // Chrome 141+: no compartilhamento de janela a escolha passa a ser
+    // "também o som do sistema" — é como o som do jogo chega no Windows.
+    windowAudio: 'system'
   }
 
   const semTeto = {
@@ -104,10 +123,11 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
       height: { ideal: preset.altura },
       displaySurface: superficie
     },
-    audio: false,
+    audio,
     selfBrowserSurface: 'exclude',
     surfaceSwitching: 'include',
-    systemAudio: 'exclude'
+    systemAudio: 'include',
+    windowAudio: 'system'
   }
 
   let stream
@@ -230,28 +250,6 @@ export async function aplicarLimitesDeEncode(connection, preset, opcoes = {}) {
   }
 
   return aplicou
-}
-
-/**
- * Captura só o áudio do microfone. É a fonte usada quando a pessoa liga
- * "Transmitir som" — o Chrome não entrega áudio do sistema ao compartilhar
- * uma janela/tela no Windows (só ao compartilhar uma aba do Chrome).
- */
-export async function capturarAudioMicrofone() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    const erro = new Error('Este navegador não permite capturar áudio.')
-    erro.code = 'SEM_SUPORTE'
-    throw erro
-  }
-
-  return navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true
-    },
-    video: false
-  })
 }
 
 export function pararStream(stream) {
