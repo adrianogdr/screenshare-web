@@ -90,7 +90,27 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
   //
   // O áudio só é ENVIADO quando a pessoa clicar em "Transmitir som": aqui ele
   // só é pedido para existir. Quem nunca apertar o botão transmite só imagem.
+  //
+  // `restrictOwnAudio: true` é a peça que resolve o eco de chamada. Sem ela, o
+  // Chrome no Windows captura o som do computador INTEIRO — inclusive a voz de
+  // quem está do outro lado do Discord/Meet tocando no fone de quem transmite,
+  // que volta para essa mesma pessoa pela transmissão (é o bug clássico de
+  // "screen capture with system audio replays the other person's voice").
+  // Com ela, o Chrome usa o loopback de processo no modo "exclude", que não
+  // entrega as streams da categoria "communications" — ou seja, chamada de voz
+  // (Discord, Teams, Zoom desktop) fica fora da captura, enquanto o jogo e a
+  // música (categoria multimedia/games) continuam entrando.
   const audio = {
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false,
+    suppressLocalAudioPlayback: false,
+    restrictOwnAudio: true
+  }
+
+  // Último recurso: navegador que não conhece `restrictOwnAudio`. Captura o som
+  // do sistema sem o filtro — o eco de chamada volta a acontecer nesse caso.
+  const audioSemRestricao = {
     echoCancellation: false,
     noiseSuppression: false,
     autoGainControl: false,
@@ -130,16 +150,40 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
     windowAudio: 'system'
   }
 
-  let stream
-  try {
-    stream = await navigator.mediaDevices.getDisplayMedia(comTeto)
-  } catch (erro) {
-    // Navegador que não aceita o teto de resolução: tenta sem ele.
-    if (erro?.name === 'OverconstrainedError' || erro?.name === 'TypeError') {
-      stream = await navigator.mediaDevices.getDisplayMedia(semTeto)
-    } else {
-      throw erro
+  const semRestricao = {
+    video: {
+      frameRate: { ideal: 30, max: 30 },
+      width: { ideal: preset.largura },
+      height: { ideal: preset.altura },
+      displaySurface: superficie
+    },
+    audio: audioSemRestricao,
+    selfBrowserSurface: 'exclude',
+    surfaceSwitching: 'include',
+    systemAudio: 'include',
+    windowAudio: 'system'
+  }
+
+  let stream = null
+  // Três tentativas, da mais completa para a mais simples:
+  //   1. com teto de resolução e o filtro de chamada (`restrictOwnAudio`);
+  //   2. sem o teto (navegador que recusa `max`/`ideal` de resolução);
+  //   3. sem o filtro de chamada (navegador que não conhece a restrição).
+  // Erro de escolha da tela (NotAllowedError, AbortError) nunca é tentado de
+  // novo: a pessoa cancelou, e reabrir o seletor seria forçabar uma escolha.
+  for (const opcoes of [comTeto, semTeto, semRestricao]) {
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia(opcoes)
+      break
+    } catch (erro) {
+      const recuperavel = erro?.name === 'OverconstrainedError' || erro?.name === 'TypeError'
+      if (!recuperavel || opcoes === semRestricao) throw erro
     }
+  }
+  if (!stream) {
+    const erro = new Error('A captura não retornou vídeo.')
+    erro.code = 'SEM_VIDEO'
+    throw erro
   }
 
   const track = stream.getVideoTracks()[0]
