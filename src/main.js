@@ -1270,6 +1270,7 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
   // Só quem ASSISTE outra pessoa tem botão aqui. A própria prévia não leva
   // "ocultar prévia" no card: esse controle já existe no painel de transmissão.
   let pauseBtn = null
+  let audioBtn = null
   if (!souEu) {
     pauseBtn = document.createElement('button')
     pauseBtn.type = 'button'
@@ -1288,27 +1289,26 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
 
     // Botão de som: só para quem assiste outra pessoa (na própria prévia o som
     // tocando seria eco).
-    let audioBtn = null
-    if (!souEu) {
-      audioBtn = document.createElement('button')
-      audioBtn.type = 'button'
-      audioBtn.className = 'audio-btn'
-      audioBtn.hidden = true
-      audioBtn.innerHTML =
-        '<span class="material-symbols-outlined" aria-hidden="true">volume_up</span><span>Ativar som</span>'
-      audioBtn.title = 'Ativar o som da transmissão'
-      audioBtn.setAttribute('aria-label', 'Ativar o som da transmissão')
-      audioBtn.addEventListener('click', () => {
-        const video = tile.video
-        if (!video) return
-        const ligar = video.muted
-        video.muted = !ligar
-        if (ligar) video.play().catch(() => {})
-        atualizarBotaoAudioTile(tile)
-      })
-    }
+    audioBtn = document.createElement('button')
+    audioBtn.type = 'button'
+    audioBtn.className = 'audio-btn'
+    audioBtn.hidden = true
+    audioBtn.innerHTML =
+      '<span class="material-symbols-outlined" aria-hidden="true">volume_up</span><span>Ativar som</span>'
+    audioBtn.title = 'Ativar o som da transmissão'
+    audioBtn.setAttribute('aria-label', 'Ativar o som da transmissão')
+    audioBtn.addEventListener('click', () => {
+      const video = tile.video
+      if (!video) return
+      const ligar = video.muted
+      video.muted = !ligar
+      if (ligar) video.play().catch(() => {})
+      atualizarBotaoAudioTile(tile)
+    })
 
     controlsBar.append(audioBtn, routeInfo, pauseBtn)
+  } else {
+    controlsBar.append(routeInfo)
   }
 
   watchingView.append(videoWrapper, controlsBar)
