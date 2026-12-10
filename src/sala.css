@@ -229,6 +229,14 @@
   gap: var(--space-gutter-sm);
 }
 
+/* Aviso de eco dentro do painel de transmissão: força a linha toda para o
+   texto não brigar com os botões. */
+.broadcast-active #aviso-som {
+  flex: 1 0 100%;
+  margin: 0;
+  max-width: 960px;
+}
+
 .broadcast-status strong {
   display: block;
   font-family: var(--font-label);

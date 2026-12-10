@@ -98,6 +98,7 @@ const els = {
   btnAlternarPreviaTexto: $('btn-alternar-previa-texto'),
   painelOcupado: $('painel-ocupado'),
   avisoCaptura: $('aviso-captura'),
+  avisoSom: $('aviso-som'),
 
   // Palco
   avisos: $('avisos'),
@@ -174,6 +175,9 @@ let tunelIniciando = false
 // áudio de uma transmissão voltaria em loop pelo som do sistema).
 // null = nenhuma. Só quem assiste usa isso: na própria prévia nunca toca som.
 let audioFoco = null
+// Avisos de eco (um por sala, não repetem a cada atualização).
+let avisoSomMostrado = false
+let avisoEcoEspectadorMostrado = false
 
 const tiles = new Map()
 const streamsRemotos = new Map()
@@ -1093,6 +1097,23 @@ function renderTransmissores() {
     els.transmitindoDetalhe.textContent = [rotulo, '30 fps', modo].filter(Boolean).join(' · ')
   }
 
+  // O som só existe quando a pessoa marcou "compartilhar com som" no seletor
+  // do Chrome. Nesse caso o aviso de eco aparece: no Windows o som capturado é
+  // o do computador INTEIRO, então a voz de uma chamada de Discord/Meet tocando
+  // nas caixas de som voltaria para a outra pessoa.
+  if (els.avisoSom) {
+    const comSom = souTransmissor && Boolean(sala?.temSomDisponivel)
+    els.avisoSom.hidden = !comSom
+    if (comSom && !avisoSomMostrado) {
+      avisoSomMostrado = true
+      toast(
+        'Transmitindo o som do computador. Use fone de ouvido — se você estiver em chamada, a sua voz pode voltar para a outra pessoa.',
+        'aviso',
+        8000
+      )
+    }
+  }
+
   // Botão de mostrar/ocultar a própria prévia
   if (els.btnAlternarPrevia && els.btnAlternarPreviaTexto) {
     const ligado = souTransmissor && verPropriaPrevia
@@ -1404,6 +1425,17 @@ function configurarAudioTile(tile, stream) {
   // ninguém clica em "Ouvir este" quando só tem uma transmissão.
   if (ganhouAudio && !audioFoco && !tile.souEu) {
     audioFoco = tile.userId
+    // Aviso de eco para quem recebe: o som que vai tocar nas suas caixas de som
+    // também é capturado pelo Discord/Meet do outro lado, e aí volta duplicado.
+    // Só aparece uma vez por sala.
+    if (!avisoEcoEspectadorMostrado) {
+      avisoEcoEspectadorMostrado = true
+      toast(
+        'Você está ouvindo uma transmissão. Se estiver em chamada, use fone de ouvido para a sua voz não voltar para quem transmite.',
+        'aviso',
+        8000
+      )
+    }
   }
   if (audioFoco === tile.userId && tile.souEu) audioFoco = null
 
