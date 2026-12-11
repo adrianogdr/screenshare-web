@@ -131,9 +131,13 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
     selfBrowserSurface: 'exclude',
     surfaceSwitching: 'include',
     systemAudio: 'include',
-    // Chrome 141+: no compartilhamento de janela a escolha passa a ser
-    // "também o som do sistema" — é como o som do jogo chega no Windows.
-    windowAudio: 'system'
+    // Chrome 141+: no compartilhamento de janela, "window" pede o áudio do
+    // APLICATIVO daquela janela (loopback de processo: WASAPI com
+    // PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE no PID da janela).
+    // É o caminho que isola o som do jogo: o Discord, o Spotify e o resto do
+    // sistema ficam FORA da captura. Com 'system' aqui, o Chrome oferecia o som
+    // do computador inteiro — e a voz da chamada voltava para quem chamava.
+    windowAudio: 'window'
   }
 
   const semTeto = {
@@ -147,7 +151,7 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
     selfBrowserSurface: 'exclude',
     surfaceSwitching: 'include',
     systemAudio: 'include',
-    windowAudio: 'system'
+    windowAudio: 'window'
   }
 
   const semRestricao = {
@@ -161,7 +165,7 @@ export async function capturarTela(presetId, superficie = 'monitor', conteudoId 
     selfBrowserSurface: 'exclude',
     surfaceSwitching: 'include',
     systemAudio: 'include',
-    windowAudio: 'system'
+    windowAudio: 'window'
   }
 
   let stream = null

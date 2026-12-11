@@ -1107,7 +1107,7 @@ function renderTransmissores() {
     if (comSom && !avisoSomMostrado) {
       avisoSomMostrado = true
       toast(
-        'Transmitindo o som do computador. Se você estiver em chamada (Discord, Meet), a voz de quem está do outro lado vai junto — fone de ouvido não evita isso, porque a captura pega o áudio digital que sai para o fone. Isole a chamada em outra saída de áudio ou compartilhe uma aba.',
+        'Som ligado na transmissão. Se você compartilhou uma janela, vai só o som daquele programa. Se foi a tela inteira, vai o som do computador todo, inclusive a voz de uma chamada.',
         'aviso',
         8000
       )
@@ -1431,7 +1431,7 @@ function configurarAudioTile(tile, stream) {
     if (!avisoEcoEspectadorMostrado) {
       avisoEcoEspectadorMostrado = true
       toast(
-        'Você está ouvindo uma transmissão com som. Se quem transmite estiver em chamada com você, a sua própria voz pode voltar por aqui — isso vem do som do computador dele, não de microfone. Use uma saída de áudio separada para a chamada ou peça para compartilhar uma aba.',
+        'Você está ouvindo uma transmissão com som.',
         'aviso',
         8000
       )
