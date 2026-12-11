@@ -98,12 +98,10 @@ const els = {
   btnAlternarPreviaTexto: $('btn-alternar-previa-texto'),
   painelOcupado: $('painel-ocupado'),
   avisoCaptura: $('aviso-captura'),
-  avisoSom: $('aviso-som'),
 
   // Palco
   avisos: $('avisos'),
   galeria: $('galeria'),
-  palcoStatsLabel: $('palco-stats-label'),
   btnDiagnostico: $('btn-diagnostico'),
   diagnosticoConteudo: $('diagnostico-conteudo'),
   diagResumoTopo: $('diag-resumo-topo'),
@@ -114,8 +112,6 @@ const els = {
   diagSinalizacao: $('diag-sinalizacao'),
   diagRota: $('diag-rota'),
   diagTabelaCorpo: $('diag-tabela-corpo'),
-  diagRelays: $('diag-relays'),
-  diagAtualizado: $('diag-atualizado'),
 
   // Sidebar
   participantesContagem: $('participantes-contagem'),
@@ -175,9 +171,10 @@ let tunelIniciando = false
 // áudio de uma transmissão voltaria em loop pelo som do sistema).
 // null = nenhuma. Só quem assiste usa isso: na própria prévia nunca toca som.
 let audioFoco = null
-// Avisos de eco (um por sala, não repetem a cada atualização).
-let avisoSomMostrado = false
-let avisoEcoEspectadorMostrado = false
+
+// Texto das estatísticas mostrado na barra de baixo de cada card. É o mesmo
+// resumo que existia na linha sob a galeria, agora servido para os cards.
+let ultimoTextoStats = ''
 
 const tiles = new Map()
 const streamsRemotos = new Map()
@@ -756,8 +753,12 @@ function mostrarSala() {
   els.statusSinalizacao.classList.remove('ok', 'ruim')
 
   limparAvisos()
-  els.palcoStatsLabel.textContent = 'Sem vídeo'
-  els.palcoStatsLabel.classList.remove('perda')
+  // Sem sala não há estatísticas: os cards (quando houver) mostram "Sem vídeo".
+  ultimoTextoStats = 'Sem vídeo'
+  for (const tile of tiles.values()) {
+    tile.statsInfo.textContent = 'Sem vídeo'
+    tile.statsInfo.classList.remove('perda')
+  }
 
   if (!podeTransmitir) {
     els.avisoCaptura.hidden = false
@@ -1097,23 +1098,6 @@ function renderTransmissores() {
     els.transmitindoDetalhe.textContent = [rotulo, '30 fps', modo].filter(Boolean).join(' · ')
   }
 
-  // O som só existe quando a pessoa marcou "compartilhar com som" no seletor
-  // do Chrome. Nesse caso o aviso de eco aparece: no Windows o som capturado é
-  // o do computador INTEIRO, então a voz de uma chamada de Discord/Meet tocando
-  // nas caixas de som voltaria para a outra pessoa.
-  if (els.avisoSom) {
-    const comSom = souTransmissor && Boolean(sala?.temSomDisponivel)
-    els.avisoSom.hidden = !comSom
-    if (comSom && !avisoSomMostrado) {
-      avisoSomMostrado = true
-      toast(
-        'Som ligado na transmissão. Se você compartilhou uma janela, vai só o som daquele programa. Se foi a tela inteira, vai o som do computador todo, inclusive a voz de uma chamada.',
-        'aviso',
-        8000
-      )
-    }
-  }
-
   // Botão de mostrar/ocultar a própria prévia
   if (els.btnAlternarPrevia && els.btnAlternarPreviaTexto) {
     const ligado = souTransmissor && verPropriaPrevia
@@ -1287,9 +1271,13 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
   const controlsBar = document.createElement('div')
   controlsBar.className = 'controls-bar'
 
-  const routeInfo = document.createElement('span')
-  routeInfo.className = 'route-info'
-  routeInfo.textContent = 'P2P direto'
+  // Estatísticas da conexão (resolução medida, fps, bitrate, perda, nº de
+  // conexões). O texto vem do diagnóstico, atualizado a cada 2s, e é o mesmo
+  // resumo que antes ficava na linha embaixo da galeria. "P2P direto" não
+  // aparece mais aqui porque o cabeçalho do card já mostra esse selo.
+  const statsInfo = document.createElement('span')
+  statsInfo.className = 'stats-info'
+  statsInfo.textContent = ultimoTextoStats || 'Sem vídeo'
 
   // Só quem ASSISTE outra pessoa tem botão aqui. A própria prévia não leva
   // "ocultar prévia" no card: esse controle já existe no painel de transmissão.
@@ -1327,9 +1315,9 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
       definirAudioFoco(tile.userId)
     })
 
-    controlsBar.append(audioBtn, routeInfo, pauseBtn)
+    controlsBar.append(audioBtn, statsInfo, pauseBtn)
   } else {
-    controlsBar.append(routeInfo)
+    controlsBar.append(statsInfo)
   }
 
   watchingView.append(videoWrapper, controlsBar)
@@ -1353,7 +1341,7 @@ function criarTile({ userId, nome, qualidade, conteudo, souEu, desde, assistindo
     nomeEl,
     metaTextEl,
     routeBadge,
-    routeInfo,
+    statsInfo,
     pauseBtn,
     audioBtn,
     maxBtn,
@@ -1425,17 +1413,6 @@ function configurarAudioTile(tile, stream) {
   // ninguém clica em "Ouvir este" quando só tem uma transmissão.
   if (ganhouAudio && !audioFoco && !tile.souEu) {
     audioFoco = tile.userId
-    // Aviso de eco para quem recebe: o som que vai tocar nas suas caixas de som
-    // também é capturado pelo Discord/Meet do outro lado, e aí volta duplicado.
-    // Só aparece uma vez por sala.
-    if (!avisoEcoEspectadorMostrado) {
-      avisoEcoEspectadorMostrado = true
-      toast(
-        'Você está ouvindo uma transmissão com som.',
-        'aviso',
-        8000
-      )
-    }
   }
   if (audioFoco === tile.userId && tile.souEu) audioFoco = null
 
@@ -1786,41 +1763,53 @@ function sincronizarGaleria() {
   for (const tile of tiles.values()) configurarAudioTile(tile, tile.stream)
 }
 
+/**
+ * Escreve as estatísticas da conexão na barra de baixo de cada card. O texto
+ * é o mesmo resumo que antes aparecia na linha sob a galeria (hoje removida).
+ * Um resumo só para todos os cards: com uma transmissão ele é exato; com
+ * várias, mostra o agregado (soma dos envios ou a primeira recebida).
+ */
 function atualizarStatsPalco(resumo) {
-  if (!resumo) {
-    els.palcoStatsLabel.textContent = tiles.size > 0 ? 'aguardando estatísticas…' : 'Sem vídeo'
-    els.palcoStatsLabel.classList.remove('perda')
-    els.palcoStatsLabel.classList.remove('banda-baixa')
-    return
+  let texto = ''
+  let titulo = ''
+
+  if (resumo) {
+    const partes = []
+    if (resumo.resolucao && resumo.resolucao !== '—') partes.push(resumo.resolucao)
+    if (resumo.fps != null) partes.push(`${Math.round(resumo.fps)} fps`)
+    if (resumo.bitrate != null) {
+      partes.push(`${resumo.direcao === 'envio' ? '↑' : '↓'} ${formatarBitrate(resumo.bitrate)}`)
+    }
+    if (resumo.perda != null) partes.push(`perda ${formatarPercentual(resumo.perda)}`)
+    if (resumo.direcao === 'envio') {
+      if (resumo.conexoes === 0) partes.push('sem viewers')
+      else partes.push(`${resumo.conexoes} conex${resumo.conexoes > 1 ? 'ões' : 'ão'}`)
+    }
+    if (resumo.reduzido) {
+      partes.push(resumo.direcao === 'envio' ? 'enviando reduzido' : 'recebendo reduzido')
+    }
+    texto = partes.length ? partes.join(' · ') : 'Sem vídeo'
+
+    titulo = resumo.reduzido
+      ? resumo.direcao === 'envio'
+        ? `O encoder está enviando ${resumo.resolucao} em vez de ${resumo.captura || 'capturar a resolução do preset'}.`
+        : 'O transmissor está enviando em resolução menor: o upload dele está limitado. Peça 720p ou menos viewers.'
+      : resumo.rota === 'TURN (relay)'
+        ? 'Conexão via relay TURN: a banda é menor que numa conexão direta.'
+        : ''
+  } else {
+    texto = tiles.size > 0 ? 'aguardando estatísticas…' : 'Sem vídeo'
   }
 
-  const partes = []
-  if (resumo.resolucao && resumo.resolucao !== '—') partes.push(resumo.resolucao)
-  if (resumo.fps != null) partes.push(`${Math.round(resumo.fps)} fps`)
-  if (resumo.bitrate != null) {
-    partes.push(`${resumo.direcao === 'envio' ? '↑' : '↓'} ${formatarBitrate(resumo.bitrate)}`)
-  }
-  if (resumo.perda != null) partes.push(`perda ${formatarPercentual(resumo.perda)}`)
+  // Guardado para os cards criados depois já nascerem com o texto certo.
+  ultimoTextoStats = texto
+  const alerta = Boolean(resumo && ((resumo.perda ?? 0) >= 5 || resumo.limitacao === 'bandwidth' || resumo.reduzido))
 
-  if (resumo.direcao === 'envio') {
-    if (resumo.conexoes === 0) partes.push('sem viewers')
-    else partes.push(`${resumo.conexoes} conex${resumo.conexoes > 1 ? 'ões' : 'ão'}`)
+  for (const tile of tiles.values()) {
+    tile.statsInfo.textContent = texto
+    tile.statsInfo.title = titulo
+    tile.statsInfo.classList.toggle('perda', alerta)
   }
-
-  if (resumo.reduzido) {
-    partes.push(resumo.direcao === 'envio' ? 'enviando reduzido' : 'recebendo reduzido')
-  }
-
-  els.palcoStatsLabel.textContent = partes.length ? partes.join(' · ') : 'Sem vídeo'
-  els.palcoStatsLabel.classList.toggle('perda', (resumo.perda ?? 0) >= 5)
-  els.palcoStatsLabel.classList.toggle('banda-baixa', resumo.limitacao === 'bandwidth' || Boolean(resumo.reduzido))
-  els.palcoStatsLabel.title = resumo.reduzido
-    ? resumo.direcao === 'envio'
-      ? `O encoder está enviando ${resumo.resolucao} em vez de ${resumo.captura || 'capturar a resolução do preset'}.`
-      : 'O transmissor está enviando em resolução menor: o upload dele está limitado. Peça 720p ou menos viewers.'
-    : resumo.rota === 'TURN (relay)'
-      ? 'Conexão via relay TURN: a banda é menor que numa conexão direta.'
-      : ''
 
   // Aviso no painel de transmissão se banda está limitando
   if (resumo.direcao === 'envio' && resumo.limitacao === 'bandwidth') {

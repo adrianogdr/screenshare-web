@@ -431,10 +431,6 @@
                 <span>Parar transmissão</span>
               </button>
             </div>
-            <!-- Aviso de som: no Windows o som capturado é o do computador INTEIRO -->
-            <p id="aviso-som" class="hint hint-warning" hidden>
-              Transmitindo o som. Compartilhar uma <strong>janela</strong> leva só o som daquele programa (o Discord e o resto ficam fora). Compartilhar a <strong>tela inteira</strong> leva o som do computador todo — inclusive a voz de uma chamada de Discord, Meet ou Zoom. Jogo em tela cheia exclusiva pode não isolar o som; use o modo janela sem bordas.
-            </p>
           </div>
 
           <div id="painel-ocupado" class="broadcast-full" hidden>
@@ -460,12 +456,6 @@
           <!-- Stage: Transmission Cards Grid -->
           <div id="galeria" class="transmission-grid">
             <!-- Cards de transmissão são injetados via JS -->
-          </div>
-
-          <!-- Stage Status Line -->
-          <div class="stage-status">
-            <span id="palco-stats-label" class="font-body text-body-sm text-on-surface-variant">Nenhuma transmissão ativa</span>
-            <span class="font-mono text-mono-sm text-on-surface-variant">30 FPS TRAVADO · SEM ÁUDIO</span>
           </div>
 
           <!-- Diagnostics Accordion -->
@@ -523,15 +513,6 @@
                 </tbody>
               </table>
             </div>
-
-            <div class="diag-footer">
-              <span id="diag-relays">Relays: —</span>
-              <span id="diag-atualizado">Atualiza a cada 2s</span>
-            </div>
-            <p class="diag-nota">
-              Perda e jitter são medidos no receptor. "TURN (relay)" indica que o vídeo passou por
-              um relay; "Direta (P2P)" indica conexão direta entre os navegadores.
-            </p>
           </div>
         </section>
 

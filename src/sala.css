@@ -229,14 +229,6 @@
   gap: var(--space-gutter-sm);
 }
 
-/* Aviso de eco dentro do painel de transmissão: força a linha toda para o
-   texto não brigar com os botões. */
-.broadcast-active #aviso-som {
-  flex: 1 0 100%;
-  margin: 0;
-  max-width: 960px;
-}
-
 .broadcast-status strong {
   display: block;
   font-family: var(--font-label);
@@ -779,13 +771,6 @@
   gap: var(--space-gutter-sm);
 }
 
-.route-info {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-sm);
-  line-height: var(--text-mono-sm-line);
-  color: var(--color-on-surface-variant);
-}
-
 /* Botão de som do card (só para quem assiste) */
 
 .audio-btn {
@@ -853,31 +838,23 @@
 }
 
 /* ============================================================
-   Linha de status do palco
+   Estatísticas na barra do card (substituem o "P2P direto" repetido)
    ============================================================ */
 
-.stage-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-gutter-md);
-  margin: 0;
-  padding: 0 var(--space-gutter-xs);
-}
-
-#palco-stats-label {
-  font-family: var(--font-body);
-  font-size: var(--text-body-sm);
-  line-height: var(--text-body-sm-line);
-  color: var(--color-on-surface-variant);
-}
-
-.stage-status .font-mono {
+.stats-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-family: var(--font-mono);
   font-size: var(--text-mono-sm);
   line-height: var(--text-mono-sm-line);
   color: var(--color-on-surface-variant);
+}
+
+.stats-info.perda {
+  color: var(--color-warning);
 }
 
 /* ============================================================
@@ -1035,24 +1012,6 @@
 .diag-vazio {
   padding: var(--space-gutter-md);
   text-align: center;
-  color: var(--color-on-surface-variant);
-}
-
-.diag-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-gutter-sm);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-sm);
-  color: var(--color-on-surface-variant);
-}
-
-.diag-nota {
-  margin: 0;
-  font-size: var(--text-body-sm);
-  line-height: var(--text-body-sm-line);
   color: var(--color-on-surface-variant);
 }
 

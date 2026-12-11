@@ -90,8 +90,6 @@ export class Diagnostico {
       conexoes: document.getElementById('diag-conexoes'),
       sinalizacao: document.getElementById('diag-sinalizacao'),
       rota: document.getElementById('diag-rota'),
-      relays: document.getElementById('diag-relays'),
-      atualizado: document.getElementById('diag-atualizado'),
       resumoTopo: document.getElementById('diag-resumo-topo'),
       statusTopo: document.getElementById('status-sinalizacao')
     }
@@ -464,12 +462,6 @@ export class Diagnostico {
       this.el.sinalizacao.textContent = relays.length ? `${relays.length} relay${relays.length > 1 ? 's' : ''}` : 'nenhum'
     }
 
-    if (this.el.relays) {
-      this.el.relays.textContent = relays.length
-        ? `Relays: ${relays.map((url) => url.replace(/^wss?:\/\//, '')).join(' · ')}`
-        : 'Relays: nenhum conectado'
-    }
-
     const turn = linhas.filter((linha) => linha.rota === 'TURN (relay)').length
     const diretas = linhas.filter((linha) => linha.rota === 'Direta (P2P)').length
     if (this.el.rota) {
@@ -494,14 +486,6 @@ export class Diagnostico {
         this.el.statusTopo.classList.remove('ok')
         this.el.statusTopo.title = 'Nenhum relay de sinalização conectado'
       }
-    }
-
-    if (this.el.atualizado) {
-      this.el.atualizado.textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      })}`
     }
   }
 }
